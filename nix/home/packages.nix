@@ -34,6 +34,7 @@
       jq
       lazygit
       luarocks
+      libredwg
       mise
       nb
       neovim
