@@ -65,14 +65,12 @@ export const commandSnippets: Snippet[] = [
     snippet: "difit .",
   },
   {
-    // difitで今のHEADとdevelopmentブランチの比較
-    name: "difit to development",
-    snippet: "difit @ development --merge-base",
-  },
-  {
-    // difitで今のHEADとmainブランチの比較
-    name: "difit to main",
-    snippet: "difit @ main --merge-base",
+    // difitで今のHEADとデフォルトブランチ（origin/HEADが指すブランチ）の比較
+    // origin/HEADが未設定なら `git remote set-head origin --auto` で設定する
+    name: "difit to default branch",
+    snippet:
+      `sh -c "echo difit @ $(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's@^origin/@@') --merge-base"`,
+    evaluate: true,
   },
   {
     name: "difit from PR by AUTO",
