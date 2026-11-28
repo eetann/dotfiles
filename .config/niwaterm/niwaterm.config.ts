@@ -77,6 +77,25 @@ export default defineConfig({
     // クリックしたプロンプトへClaude Codeの表示を移す（Claude Code側のmodと対で動く。
     // modはnix/home/niwaterm-prompt-jump.nixが置く）
     claudePromptJump({ position: "bottom-right" }),
+    {
+      id: "git",
+      position: "bottom-right",
+      show: (tab) => tab.cwd !== undefined,
+      items: (tab, niwa) => [
+        {
+          label: "pull",
+          tooltip: "このディレクトリでgit pullする",
+          run: async () => {
+            const result = await niwa.shell.run("git pull", { cwd: tab.cwd });
+            niwa.notify({
+              title: result.exitCode === 0 ? "git pullしました" : "git pullに失敗しました",
+              body: (result.exitCode === 0 ? result.stdout : result.stderr).trim(),
+              tabId: tab.tabId,
+            });
+          },
+        },
+      ],
+    },
   ],
   shell: {
     // WindowsはNixOS(WSL)、Macはdefaultを未指定にしてOS標準の/bin/zsh -ilへフォールバックさせる
