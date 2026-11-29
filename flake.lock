@@ -18,6 +18,22 @@
         "type": "github"
       }
     },
+    "anthropic-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794838967,
+        "narHash": "sha256-Gr9LatjawHHK9uKpoclWoiDHZ0NTpP3/4Pmeatl8p/Q=",
+        "owner": "anthropics",
+        "repo": "skills",
+        "rev": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anthropics",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
     "ax": {
       "inputs": {
         "bun2nix": "bun2nix",
@@ -293,6 +309,7 @@
     "root": {
       "inputs": {
         "agent-skills": "agent-skills",
+        "anthropic-skills": "anthropic-skills",
         "ax": "ax",
         "claude-plugins-community": "claude-plugins-community",
         "design-skills": "design-skills",

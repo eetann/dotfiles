@@ -11,6 +11,7 @@ let
     "grilling"
     "adr-creator"
     "rrmap"
+    "frontend-design"
   ];
 
   # スキルソース一覧。enableAllの対象はこの定義から自動で作る。
@@ -52,6 +53,12 @@ let
     eli5 = {
       path = inputs.claude-plugins-community;
       subdir = "eli5/skills";
+    };
+    # frontend-design（GitHub, anthropics/skills）
+    # https://github.com/anthropics/skills/tree/main/skills/frontend-design
+    frontend-design = {
+      path = inputs.anthropic-skills;
+      subdir = "skills/frontend-design";
     };
   };
 

@@ -48,6 +48,10 @@
       url = "github:anthropics/claude-plugins-community";
       flake = false;
     };
+    anthropic-skills = {
+      url = "github:anthropics/skills";
+      flake = false;
+    };
   };
 
   outputs =
