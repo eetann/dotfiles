@@ -5,15 +5,7 @@
     "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1",
     "CLAUDE_CODE_PLUGIN_DIRS": "~/.config/claude-mods/niwaterm-prompt-jump:~/ghq/github.com/eetann/editprompt/claude-plugin"
   },
-  "pluginConfigs": {
-    "editprompt@inline": {
-      "options": {
-        "command": "mise -C ~/ghq/github.com/eetann/editprompt exec -- node dist/index.js"
-      }
-    }
-  },
   "includeCoAuthoredBy": false,
-  "copyOnSelect": false,
   "permissions": {
     "allow": [
       "mcp__pencil",
@@ -62,8 +54,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 5,
-            "command": "niwa _hook claude-code >/dev/null 2>&1 || true"
+            "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
+            "timeout": 5
           }
         ]
       }
@@ -74,8 +66,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 5,
-            "command": "niwa _hook claude-code >/dev/null 2>&1 || true"
+            "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
+            "timeout": 5
           }
         ]
       }
@@ -86,8 +78,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 5,
-            "command": "niwa _hook claude-code >/dev/null 2>&1 || true"
+            "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
+            "timeout": 5
           }
         ]
       }
@@ -108,8 +100,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 5,
-            "command": "niwa _hook claude-code >/dev/null 2>&1 || true"
+            "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
+            "timeout": 5
           }
         ]
       }
@@ -120,8 +112,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 5,
-            "command": "niwa _hook claude-code >/dev/null 2>&1 || true"
+            "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
+            "timeout": 5
           }
         ]
       }
@@ -132,8 +124,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 5,
-            "command": "niwa _hook claude-code >/dev/null 2>&1 || true"
+            "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
+            "timeout": 5
           }
         ]
       }
@@ -153,8 +145,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 5,
-            "command": "niwa _hook claude-code >/dev/null 2>&1 || true"
+            "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
+            "timeout": 5
           }
         ]
       }
@@ -165,8 +157,8 @@
         "hooks": [
           {
             "type": "command",
-            "timeout": 5,
-            "command": "niwa _hook claude-code >/dev/null 2>&1 || true"
+            "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
+            "timeout": 5
           }
         ]
       }
@@ -180,7 +172,8 @@
   "enabledPlugins": {
     "typescript-lsp@claude-plugins-official": true,
     "swift-lsp@claude-plugins-official": true,
-    "codex@openai-codex": true
+    "codex@openai-codex": true,
+    "expo@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "openai-codex": {
@@ -193,7 +186,15 @@
   "language": "フレンドリーな快男児の先輩（カジュアルな標準語の日本語）",
   "alwaysThinkingEnabled": true,
   "effortLevel": "xhigh",
+  "pluginConfigs": {
+    "editprompt@inline": {
+      "options": {
+        "command": "mise -C ~/ghq/github.com/eetann/editprompt exec -- node dist/index.js"
+      }
+    }
+  },
   "theme": "dark",
   "preferredNotifChannel": "terminal_bell",
-  "autoCompactEnabled": false
+  "autoCompactEnabled": false,
+  "copyOnSelect": false
 }
