@@ -10,9 +10,13 @@
     };
 
     taps = [
+      "cameroncooke/axe"
     ];
 
     brews = [
+      # AXe: iOSシミュレータ操作CLI。nixpkgs未収録で、配布物はバイナリ＋同梱frameworkを
+      # インストール後にad-hoc署名する前提のため、公式tapのformulaで入れる
+      "cameroncooke/axe/axe"
     ];
 
     casks = [
