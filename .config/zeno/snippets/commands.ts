@@ -68,16 +68,17 @@ export const commandSnippets: Snippet[] = [
     // difitで今のHEADとデフォルトブランチ（origin/HEADが指すブランチ）の比較
     // origin/HEADが未設定なら `git remote set-head origin --auto` で設定する
     name: "difit to default branch",
+    keyword: "difitt",
     snippet:
       `sh -c "echo difit @ $(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's@^origin/@@') --merge-base"`,
     evaluate: true,
   },
-  {
-    name: "difit from PR by AUTO",
-    keyword: "difitpr",
-    snippet: 'sh -c "echo difit --pr $(gh pr view --json url -q .url)"',
-    evaluate: true,
-  },
+  // {
+  //   name: "difit from PR by AUTO",
+  //   keyword: "difitpr",
+  //   snippet: 'sh -c "echo difit --pr $(gh pr view --json url -q .url)"',
+  //   evaluate: true,
+  // },
   {
     name: "open PR",
     keyword: "openpr",
