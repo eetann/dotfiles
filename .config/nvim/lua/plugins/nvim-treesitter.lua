@@ -49,7 +49,6 @@ return {
         "rust",
         "sql",
         "toml",
-        "tmux",
         "tsx",
         "typescript",
         "vim",
