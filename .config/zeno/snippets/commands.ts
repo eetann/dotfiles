@@ -158,9 +158,13 @@ export const commandSnippets: Snippet[] = [
       'ffmpeg -i screenshot.png "$R2_BACKUP_PATH/works/{{image_name}}.avif"',
   },
   {
+    // mdechoで今のHEADとデフォルトブランチ（origin/HEADが指すブランチ）の比較
+    // origin/HEADが未設定なら `git remote set-head origin --auto` で設定する
     name: "mdecho git",
     keyword: "mdeg",
-    snippet: "node ~/ghq/github.com/eetann/mdecho/dist/index.js --git main",
+    snippet:
+      `sh -c "echo node ~/ghq/github.com/eetann/mdecho/dist/index.js --git $(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's@^origin/@@')"`,
+    evaluate: true,
   },
   {
     name: "mdecho file",
