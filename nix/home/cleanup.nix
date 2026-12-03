@@ -3,22 +3,14 @@
 # macOS(launchd)とNixOS-WSL(systemdのユーザータイマー)の両方を書いておけば分岐は不要。
 {
   config,
-  pkgs,
   lib,
   ...
 }:
 let
   dotfilesDir = "${config.home.homeDirectory}/dotfiles";
 
-  # gomi(rmの代わりに使っているゴミ箱CLI)には自動削除の機能がなく、
-  # `gomi --prune=<期間>` を手で打つしかないため定期実行する。
-  # -f を付けないと削除前に確認プロンプトが出て、非対話の定期実行では止まってしまう。
-  # 2週間より前にゴミ箱へ移したものを完全に削除する
-  gomiPrune = [
-    "${pkgs.gomi}/bin/gomi"
-    "--prune=2w"
-    "-f"
-  ];
+  # gomi(rmの代わりに使っているゴミ箱CLI)のゴミ箱を掃除するスクリプト
+  cleanupTrash = "${dotfilesDir}/bin/cleanup-trash";
 
   # 消しても必要になったら再取得されるだけのキャッシュを削除するスクリプト
   cleanupCaches = "${dotfilesDir}/bin/cleanup-caches";
@@ -39,10 +31,10 @@ let
 in
 {
   # gomiのゴミ箱: 毎日
-  launchd.agents.gomi-prune = {
+  launchd.agents.cleanup-trash = {
     enable = true;
     config = {
-      ProgramArguments = gomiPrune;
+      ProgramArguments = [ cleanupTrash ];
       # スリープ中で実行時刻を逃した場合は、復帰後に1回だけ実行される
       StartCalendarInterval = [
         {
@@ -50,18 +42,21 @@ in
           Minute = 0;
         }
       ];
+      EnvironmentVariables.PATH = servicePath;
+      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/cleanup-trash.log";
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/cleanup-trash.log";
     };
   };
 
-  systemd.user.services.gomi-prune = {
+  systemd.user.services.cleanup-trash = {
     Unit.Description = "Prune old files from gomi trash";
     Service = {
       Type = "oneshot";
-      ExecStart = lib.concatStringsSep " " gomiPrune;
+      ExecStart = cleanupTrash;
     };
   };
-  systemd.user.timers.gomi-prune = {
-    Unit.Description = "Run gomi prune daily";
+  systemd.user.timers.cleanup-trash = {
+    Unit.Description = "Run gomi trash cleanup daily";
     Timer = {
       OnCalendar = "daily";
       # PCが止まっていて実行時刻を逃した場合は、次の起動時に実行する

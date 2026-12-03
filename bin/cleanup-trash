@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# gomi（rmの代わりに使っているゴミ箱CLI）のゴミ箱を掃除する。
+# nix/home/cleanup.nix で毎日定期実行している。手動で実行してもよい。
+# gomiには自動削除の機能がなく、`gomi --prune=<期間>` を手で打つしかないため定期実行する。
+# 1つ失敗しても残りは続けたいので set -e は使わない。
+#
+# gomiはstrategy: autoだと、XDGのゴミ箱（~/.local/share/Trash）と
+# 旧来のゴミ箱（~/.gomi）の両方を対象にする。
+#
+# 何が消えるかを確認するだけなら cleanup-trash --dry-run
+
+dry_run=false
+case "${1:-}" in
+  "") ;;
+  -n | --dry-run) dry_run=true ;;
+  *)
+    echo "Usage: cleanup-trash [-n|--dry-run]" >&2
+    exit 1
+    ;;
+esac
+
+log() {
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
+}
+
+# -f を付けないと削除前に確認プロンプトが出て、非対話の定期実行では止まってしまう
+if [ "$dry_run" = true ]; then
+  gomi_opt=--dry-run=text
+else
+  gomi_opt=-f
+fi
+
+# 1週間より前にゴミ箱へ移したものを完全に削除する
+log "gomi --prune=1w"
+gomi --prune=1w "$gomi_opt"
+
+# XDGのゴミ箱で、本体（files/）がなくなったメタデータ（info/*.trashinfo）を削除する。
+# files/ を手で消したときに残る。orphansは期間指定と同時に指定できないので別に実行する
+log "gomi --prune=orphans"
+gomi --prune=orphans "$gomi_opt"
+
+# 旧来のゴミ箱は「日付/UUID/ファイル」の形で保存されていて、
+# gomiが削除しても入れ物のディレクトリが残るので、空のものを削除する
+gomi_dir="$HOME/.gomi"
+if [ -d "$gomi_dir" ]; then
+  log "remove empty directories in $gomi_dir"
+  if [ "$dry_run" = true ]; then
+    find "$gomi_dir" -mindepth 1 -type d -empty -print
+  else
+    find "$gomi_dir" -mindepth 1 -type d -empty -delete
+  fi
+fi
+
+log "done"
