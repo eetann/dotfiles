@@ -90,7 +90,6 @@ require("lazy").setup({
     { "vim-jp/vimdoc-ja", event = "VeryLazy" },
     -- markdown
     { import = "plugins.vim-table-mode" },
-    { import = "plugins.markdown-preview" },
     { import = "plugins.render-markdown" },
     { import = "plugins.clipboard-image-to-agent" },
     { import = "plugins.editprompt" },
