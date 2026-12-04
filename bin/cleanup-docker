@@ -72,11 +72,13 @@ orphan_projects() {
 
 # composeファイルがなくても、プロジェクト名があればラベルをたどって
 # コンテナ・ネットワーク・名前付きボリュームをまとめて削除できる。
-# 起動中のコンテナがあるプロジェクトは使っている可能性があるので残す（止めれば次の実行で削除される）。
+# 起動中のコンテナがあるプロジェクトは、ボリュームごと消す前に一度止めるだけにして、次の実行で削除する。
+# リポジトリを移動しただけ、のように本当は使っているプロジェクトだった場合に、1日の猶予でデータを救えるようにするため。
+# 起動中だからと残し続けると、worktreeの削除時に止め損ねたコンテナがCPUとネットワークを使い続ける。
 for project in $(orphan_projects); do
   running=$(docker ps -q --filter "label=com.docker.compose.project=$project") || continue
   if [ -n "$running" ]; then
-    log "skip running: $project"
+    run docker compose -p "$project" stop
     continue
   fi
   run docker compose -p "$project" down --volumes --remove-orphans
