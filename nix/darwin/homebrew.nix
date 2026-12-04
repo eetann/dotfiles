@@ -28,7 +28,8 @@
 
       # Thaw: メニューバー管理アプリ。TCC(アクセシビリティ等)権限が必要になるため
       # meetingbarと同様にNix(home.packages)ではなくHomebrew caskで入れる。
-      "thaw"
+      # `thaw`はmacOS 26向けで、macOS 27対応のThaw 3は`thaw@beta`で配布されている
+      "thaw@beta"
     ];
   };
 }
