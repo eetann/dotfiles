@@ -73,5 +73,13 @@
       # スクロール
       "com.apple.swipescrolldirection" = true; # ナチュラルスクロール
     };
+
+    # アプリごとの設定
+    CustomUserPreferences = {
+      # OrbStack: 内蔵のアップデーター(Sparkle)による更新確認を止める。
+      # Nixで入れたOrbStackは/nix/storeが書き込めないため、更新すると/Applicationsに別のOrbStackが入ってしまう。
+      # 更新はnixpkgs側で行う。アプリの設定画面には自動ダウンロードの切り替えしかない
+      "dev.kdrag0n.MacVirt".SUEnableAutomaticChecks = false;
+    };
   };
 }
