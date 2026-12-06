@@ -55,7 +55,6 @@ in
     ./gh.nix
     ./tmux.nix
     ./zsh.nix
-    ./git-worktree-runner.nix
     ./dictionary.nix
     ./pnpm.nix
     ./niwaterm-prompt-jump.nix
