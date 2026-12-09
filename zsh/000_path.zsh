@@ -64,3 +64,9 @@ export OPENCODE_ENABLE_EXA=1
 # denoも同じ環境変数をフォールバックとして読む
 # (優先順位: CLIフラグ → deno.json → .npmrc → この環境変数 → デフォルト)
 export NPM_CONFIG_MIN_RELEASE_AGE=3
+
+# terraform: provider（1つ数百MB）をディレクトリごとの.terraformに置かず、共有のキャッシュから
+# シンボリックリンクで使う。環境ごと・worktreeごとに同じproviderを持たずに済む。
+# このディレクトリがないとterraformがエラーになるので作っておく
+export TF_PLUGIN_CACHE_DIR="$HOME/.cache/terraform/plugin-cache"
+[[ -d $TF_PLUGIN_CACHE_DIR ]] || mkdir -p "$TF_PLUGIN_CACHE_DIR"
