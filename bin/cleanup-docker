@@ -4,6 +4,7 @@ set -uo pipefail
 # Dockerの使われなくなったコンテナ・ネットワーク・ボリュームを削除する。
 # nix/home/cleanup.nix で毎日定期実行している。手動で実行してもよい。
 # イメージとビルドキャッシュは消すと次の起動が遅くなるので、頻度の低い bin/cleanup-caches で削除している。
+# ただしビルドキャッシュは、上限を超えた分だけここで毎日消す。
 # 1つ失敗しても残りは続けたいので set -e は使わない。
 #
 # 何が消えるかを確認するだけなら cleanup-docker --dry-run
@@ -43,6 +44,12 @@ cd / || exit 1
 # 未接続の外部ドライブやdevcontainer内のパスも同じで、動いているプロジェクトを消してしまうため。
 projects_root="$HOME/ghq"
 
+# この配下がまるごと見えないときは、全プロジェクトが消えたと判定してしまうので何もしない
+if [ ! -d "$projects_root" ]; then
+  log "$projects_root not found"
+  exit 0
+fi
+
 is_gone() {
   case "$1" in
     "$projects_root"/*) [ ! -d "$1" ] ;;
@@ -50,19 +57,23 @@ is_gone() {
   esac
 }
 
-# 作業ディレクトリが消えたcomposeプロジェクト（worktreeの削除後に残ったものなど）を出力する。
-# 同じプロジェクト名を複数のディレクトリから使っている場合は、1つでも残っていれば対象にしない。
-orphan_projects() {
+# composeのコンテナの「プロジェクト名<TAB>作業ディレクトリ」
+compose_containers() {
   docker ps -a --filter label=com.docker.compose.project \
     --format '{{.Label "com.docker.compose.project"}}{{"\t"}}{{.Label "com.docker.compose.project.working_dir"}}' |
-    sort -u |
-    while IFS=$'\t' read -r project dir; do
-      if is_gone "$dir"; then
-        echo "$project gone"
-      else
-        echo "$project alive"
-      fi
-    done |
+    sort -u
+}
+
+# 「プロジェクト名<TAB>作業ディレクトリ」を受け取り、作業ディレクトリが消えたプロジェクトを出力する。
+# 同じプロジェクト名を複数のディレクトリから使っている場合は、1つでも残っていれば対象にしない。
+gone_projects() {
+  while IFS=$'\t' read -r project dir; do
+    if is_gone "$dir"; then
+      echo "$project gone"
+    else
+      echo "$project alive"
+    fi
+  done |
     awk '
       $2 == "gone" { gone[$1] = 1 }
       $2 == "alive" { alive[$1] = 1 }
@@ -70,12 +81,50 @@ orphan_projects() {
     '
 }
 
+# これまでに見たcomposeプロジェクトの「プロジェクト名<TAB>作業ディレクトリ」。
+# `docker compose down` するとコンテナは消えるが名前付きボリュームは残り、
+# ボリュームのラベルには作業ディレクトリが入っていないので、
+# ボリュームの持ち主（worktree）が消えたかをあとから判定するために記録しておく
+known_projects_file="${XDG_STATE_HOME:-$HOME/.local/state}/cleanup-docker/projects.tsv"
+
+known_projects() {
+  {
+    if [ -f "$known_projects_file" ]; then
+      cat "$known_projects_file"
+    fi
+    compose_containers
+  } | awk -F'\t' 'NF == 2 && $2 != ""' | sort -u
+}
+
+# 記録を更新する。作業ディレクトリが消えたプロジェクトは、ボリュームが残っている間だけ覚えておく
+save_known_projects() {
+  local projects remaining
+  projects=$1
+  remaining=$(docker volume ls --filter label=com.docker.compose.project \
+    --format '{{.Label "com.docker.compose.project"}}' | sort -u)
+  mkdir -p "$(dirname "$known_projects_file")"
+  printf '%s\n' "$projects" |
+    while IFS=$'\t' read -r project dir; do
+      if [ -z "$project" ]; then
+        continue
+      fi
+      if ! is_gone "$dir" || printf '%s\n' "$remaining" | grep -qxF "$project"; then
+        printf '%s\t%s\n' "$project" "$dir"
+      fi
+    done >"$known_projects_file.tmp" &&
+    mv "$known_projects_file.tmp" "$known_projects_file"
+}
+
+# 先に記録しておく。下でコンテナを消すと作業ディレクトリがわからなくなるため
+known=$(known_projects)
+
+# 作業ディレクトリが消えたcomposeプロジェクト（worktreeの削除後に残ったものなど）を削除する。
 # composeファイルがなくても、プロジェクト名があればラベルをたどって
 # コンテナ・ネットワーク・名前付きボリュームをまとめて削除できる。
 # 起動中のコンテナがあるプロジェクトは、ボリュームごと消す前に一度止めるだけにして、次の実行で削除する。
 # リポジトリを移動しただけ、のように本当は使っているプロジェクトだった場合に、1日の猶予でデータを救えるようにするため。
 # 起動中だからと残し続けると、worktreeの削除時に止め損ねたコンテナがCPUとネットワークを使い続ける。
-for project in $(orphan_projects); do
+for project in $(compose_containers | gone_projects); do
   running=$(docker ps -q --filter "label=com.docker.compose.project=$project") || continue
   if [ -n "$running" ]; then
     run docker compose -p "$project" stop
@@ -83,6 +132,23 @@ for project in $(orphan_projects); do
   fi
   run docker compose -p "$project" down --volumes --remove-orphans
 done
+
+# コンテナがすでになく（`docker compose down` 済み）、作業ディレクトリも消えたプロジェクトの名前付きボリューム。
+# どのコンテナからも参照されていないもの（dangling）だけを対象にする
+gone=$(printf '%s\n' "$known" | gone_projects)
+if [ -n "$gone" ]; then
+  docker volume ls --filter dangling=true --filter label=com.docker.compose.project \
+    --format '{{.Name}}{{"\t"}}{{.Label "com.docker.compose.project"}}' |
+    while IFS=$'\t' read -r volume project; do
+      if printf '%s\n' "$gone" | grep -qxF "$project"; then
+        run docker volume rm "$volume"
+      fi
+    done
+fi
+
+if [ "$dry_run" = false ]; then
+  save_known_projects "$known"
+fi
 
 # docker runの残骸（composeと無関係の、2週間以上前に作られた停止中のコンテナ）。
 # composeのコンテナまで消すと、匿名ボリュームにあるデータを次のupで引き継げなくなるので残す。
@@ -92,8 +158,11 @@ run docker container prune -f --filter until=336h --filter 'label!=com.docker.co
 run docker network prune -f --filter until=24h
 
 # どのコンテナからも参照されていない匿名ボリューム。
-# 名前付きボリュームはコンテナがなくなると持ち主を判定できず、
-# `docker compose down` しただけのプロジェクトのDBを消しかねないので対象にしない。
+# 名前付きボリュームは持ち主のプロジェクトがまだあるかわからないので、上で判定できたものだけを消している。
 run docker volume prune -f
+
+# ビルドキャッシュが上限を超えていたら、古いものから消して収める。
+# 2週間以内のものは bin/cleanup-caches でも消さないため、worktreeごとにビルドしていると数十GBに膨らむ
+run docker builder prune -f --max-used-space 10gb
 
 log "done"
