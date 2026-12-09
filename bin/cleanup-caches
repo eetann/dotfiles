@@ -9,15 +9,43 @@ log() {
   echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
 }
 
-# どのプロジェクトからも参照されていないパッケージだけを消す
 if command -v pnpm >/dev/null 2>&1; then
-  log "pnpm store prune"
-  pnpm store prune
+  # storeの場所はPNPM_HOME（.zshrcで設定）で決まり、未設定だとmacOSでは ~/Library/pnpm/store になる。
+  # launchdにはPNPM_HOMEが渡らず、普段使っているstoreが一度も掃除されていなかったので、両方を明示する
+  for store_root in "$HOME/.local/share/pnpm/store" "$HOME/Library/pnpm/store"; do
+    if [ ! -d "$store_root" ]; then
+      continue
+    fi
+
+    # どのプロジェクトからも参照されていないパッケージだけを消す
+    log "pnpm store prune --store-dir $store_root"
+    pnpm store prune --store-dir "$store_root"
+
+    # pnpmのstoreはバージョンごとのディレクトリ（v10, v11など）に分かれていて、
+    # store pruneは今のpnpmが使うものしか対象にしないので、古いものが残り続ける。
+    # 古いpnpmを使うプロジェクトがあるとまだ更新されるので、30日以上更新がないものだけ消す。
+    # links/ はglobal virtual storeで、node_modulesからシンボリックリンクで参照されているので消さない
+    current_store=$(pnpm store path --store-dir "$store_root")
+    if [ -z "$current_store" ]; then
+      continue
+    fi
+    for store in "$store_root"/v*; do
+      if [ ! -d "$store" ] || [ "$store" = "$current_store" ] || [ -d "$store/links" ]; then
+        continue
+      fi
+      if [ -z "$(find "$store" -maxdepth 2 -mtime -30 -print -quit)" ]; then
+        log "rm -rf $store"
+        rm -rf "$store"
+      fi
+    done
+  done
 fi
 
+# pruneは参照されていないものしか消さず、ほとんど減らないので丸ごと消す。
+# 仮想環境にはキャッシュから複製（macOSはclone、Linuxはハードリンク）されているので、消しても壊れない
 if command -v uv >/dev/null 2>&1; then
-  log "uv cache prune"
-  uv cache prune
+  log "uv cache clean"
+  uv cache clean
 fi
 
 if command -v npm >/dev/null 2>&1; then
@@ -25,14 +53,25 @@ if command -v npm >/dev/null 2>&1; then
   npm cache clean --force
 fi
 
+# どの設定ファイル（mise.toml, .tool-versions）からも使われていないバージョン
+if command -v mise >/dev/null 2>&1; then
+  log "mise prune"
+  mise prune
+fi
+
 # 丸ごと消してよいキャッシュ
 # ~/Library/Caches/Yarn と ~/.cache/yarn はYarn Classic(1.x)のキャッシュ
+# ~/.npm/_npx はnpxで実行したパッケージで、npm cache cleanでは消えない
+# ~/Library/Caches/*-updater はElectronアプリ（electron-updater）がダウンロードした更新ファイル
 for dir in \
   "$HOME/.bun/install/cache" \
   "$HOME/.cache/opencode" \
   "$HOME/.cache/zig" \
   "$HOME/.cache/yarn" \
+  "$HOME/.npm/_npx" \
   "$HOME/Library/Caches/Yarn" \
+  "$HOME/Library/Caches/CocoaPods" \
+  "$HOME"/Library/Caches/*-updater \
   "$HOME/Library/Developer/CoreSimulator/Caches"; do
   if [ -d "$dir" ]; then
     log "rm -rf $dir"
@@ -68,8 +107,54 @@ if [ "$(uname)" = "Darwin" ]; then
     find "$derived_data" -mindepth 1 -maxdepth 1 -mtime +14 -print -exec rm -rf {} +
   fi
 
+  # 90日以上前のXcodeのアーカイブ（日付ごとのディレクトリに入っている）。
+  # クラッシュログの解析に使うdSYMは、App Store Connectへのアップロード時に一緒に送られる
+  archives="$HOME/Library/Developer/Xcode/Archives"
+  if [ -d "$archives" ]; then
+    log "remove Xcode Archives older than 90 days"
+    find "$archives" -mindepth 1 -maxdepth 1 -type d -mtime +90 -print -exec rm -rf {} +
+  fi
+
+  # 実機をつないだときにXcodeが作るシンボル（1つ数GB）。
+  # 「iPhone16,1 27.2.1 (24B156)」のように機種とOSのバージョンごとに増えていくので、機種ごとに最新の1つだけ残す。
+  # 消したものは、そのバージョンの端末を次につないだときに作り直される
+  for device_support in "$HOME"/Library/Developer/Xcode/*DeviceSupport; do
+    if [ ! -d "$device_support" ]; then
+      continue
+    fi
+    log "remove old $(basename "$device_support")"
+    find "$device_support" -mindepth 1 -maxdepth 1 -type d -exec stat -f '%m%t%N' {} + |
+      sort -rn |
+      cut -f2- |
+      awk '{ name = $0; sub(/.*\//, "", name); split(name, words, " "); if (seen[words[1]]++) print }' |
+      while IFS= read -r dir; do
+        echo "$dir"
+        rm -rf "$dir"
+      done
+  done
+
   # Xcode本体がない（Command Line Toolsだけの）場合はsimctlが使えない
   if xcrun --find simctl >/dev/null 2>&1; then
+    # 30日以上使っていないシミュレータのランタイム（1つ8GB前後）。必要になればXcodeがダウンロードを促す
+    log "xcrun simctl runtime delete --notUsedSinceDays 30"
+    xcrun simctl runtime delete --notUsedSinceDays 30
+
+    # 一度も使っていないランタイムは --notUsedSinceDays の対象にならない。
+    # iPhone Duo専用のiOS 27.2のように、Xcodeが通常のランタイムと一緒に入れる機種専用のものがあるので、
+    # 入ってから14日たっても一度も使っていないものを消す
+    log "remove simulator runtimes never used for 14 days"
+    now=$(date +%s)
+    xcrun simctl runtime list -j |
+      jq -r '.[] | select(.lastUsedAt == null and .deletable) | [.identifier, .path] | @tsv' |
+      while IFS=$'\t' read -r id path; do
+        added=$(stat -f %B "$path") || continue
+        if [ $((now - added)) -gt $((14 * 24 * 60 * 60)) ]; then
+          log "xcrun simctl runtime delete $id"
+          xcrun simctl runtime delete "$id"
+        fi
+      done
+
+    # ランタイムを消したシミュレータも、ここで一緒に消える
     log "xcrun simctl delete unavailable"
     xcrun simctl delete unavailable
   fi
