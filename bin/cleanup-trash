@@ -41,9 +41,37 @@ gomi --prune=1w "$gomi_opt"
 log "gomi --prune=orphans"
 gomi --prune=orphans "$gomi_opt"
 
-# 旧来のゴミ箱は「日付/UUID/ファイル」の形で保存されていて、
-# gomiが削除しても入れ物のディレクトリが残るので、空のものを削除する
+# 旧来のゴミ箱は「年/月/日/UUID/ファイル」の形で保存されている
 gomi_dir="$HOME/.gomi"
+
+# gomiの履歴に載っていないもの（移動の途中で失敗したものなど）は --prune では消えず、ずっと残る。
+# 11GBのファイルが残っていたことがあるので、日付のディレクトリを見て消す。
+# gomiが管理しているものはgomiに消させたいので、--prune=1w より1日長くしている
+if [ -d "$gomi_dir" ]; then
+  if [ "$(uname)" = "Darwin" ]; then
+    limit=$(date -v-8d +%Y%m%d)
+  else
+    limit=$(date -d '8 days ago' +%Y%m%d)
+  fi
+  log "remove entries older than $limit in $gomi_dir"
+  find "$gomi_dir" -mindepth 3 -maxdepth 3 -type d \
+    -path "$gomi_dir/[0-9][0-9][0-9][0-9]/[0-9][0-9]/[0-9][0-9]" |
+    while IFS= read -r dir; do
+      day=${dir#"$gomi_dir"/}
+      day=${day//\//}
+      if [ "$day" -ge "$limit" ]; then
+        continue
+      fi
+      echo "$dir"
+      if [ "$dry_run" = false ]; then
+        # Goのモジュールキャッシュのように書き込み権限のないディレクトリがあると消せないため
+        chmod -R u+w "$dir"
+        rm -rf "$dir"
+      fi
+    done
+fi
+
+# gomiが削除しても入れ物のディレクトリが残るので、空のものを削除する
 if [ -d "$gomi_dir" ]; then
   log "remove empty directories in $gomi_dir"
   if [ "$dry_run" = true ]; then
