@@ -162,14 +162,14 @@ export const commandSnippets: Snippet[] = [
     // mdechoで今のHEADとデフォルトブランチ（origin/HEADが指すブランチ）の比較
     // origin/HEADが未設定なら `git remote set-head origin --auto` で設定する
     name: "mdecho git",
-    keyword: "mdeg",
+    keyword: "mdg",
     snippet:
       `sh -c "echo node ~/ghq/github.com/eetann/mdecho/dist/index.js --git $(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's@^origin/@@')"`,
     evaluate: true,
   },
   {
     name: "mdecho file",
-    keyword: "mdef",
+    keyword: "mdf",
     snippet: "node ~/ghq/github.com/eetann/mdecho/dist/index.js --file",
   },
 ];
