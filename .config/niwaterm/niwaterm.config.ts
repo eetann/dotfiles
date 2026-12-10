@@ -64,10 +64,13 @@ export default defineConfig({
       return [
         {
           label: "開く",
+          // URLは同じタイルのブラウザタブで、それ以外（ファイルのパス等）はOSの既定のアプリで開く
           run: () =>
-            niwa.shell.run(isWindows ? `explorer.exe '${path}'` : `open '${path}'`, {
-              cwd: selection.cwd,
-            }),
+            /^https?:\/\//.test(path)
+              ? niwa.tab.create({ tileId: selection.tileId, url: path })
+              : niwa.shell.run(isWindows ? `explorer.exe '${path}'` : `open '${path}'`, {
+                  cwd: selection.cwd,
+                }),
         },
       ];
     },
