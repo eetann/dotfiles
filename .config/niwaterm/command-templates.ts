@@ -20,6 +20,13 @@ async function runLines(
     .filter((line) => line !== "");
 }
 
+// PRページ等でコピーしたブランチ名がクリップボードにあれば`origin/<branch>`の形で返す
+async function clipboardRemoteBranch(niwa: Niwa): Promise<string | undefined> {
+  const text = (await niwa.clipboard.read()).trim();
+  if (!/^[\w.-]+(\/[\w.-]+)*$/.test(text)) return undefined;
+  return text.startsWith("origin/") ? text : `origin/${text}`;
+}
+
 const layoutField = {
   label: "レイアウト",
   options: Object.entries(layouts).map(
@@ -75,7 +82,8 @@ export const commandTemplates: CommandTemplateConfig[] = [
   {
     id: "worktree-remote",
     name: "リモートのブランチからワークツリーを作る",
-    description: "fetchしてからリモートのブランチを選んでワークツリーを作る",
+    description:
+      "リモートのブランチを選んでワークツリーを作る",
     // -wはワークスペース名の部分一致でも探せるので、review用のワークスペースへ作る
     command:
       "niwa worktree new --open board-switch -w review --layout {{layout}} --trust {{branch}}",
@@ -85,23 +93,25 @@ export const commandTemplates: CommandTemplateConfig[] = [
         label: "リモートのブランチ",
         focus: true,
         options: async (ctx, niwa) => {
-          // 認証を求められても止まらないようにプロンプトを切る。オフライン等で失敗しても手元の一覧で続ける
-          await niwa.shell.run("git fetch --prune --quiet", {
-            cwd: ctx.cwd,
-            env: { GIT_TERMINAL_PROMPT: "0" },
-          });
+          // クリップボードにブランチ名があればすぐ選べるよう、fetchを待たずに候補の先頭へ足す。
+          // 手元にまだ無いブランチでも、worktree newが作る直前にfetchするので見つかる
+          const fromClipboard = await clipboardRemoteBranch(niwa);
+          if (fromClipboard === undefined) {
+            // 認証を求められても止まらないようにプロンプトを切る。オフライン等で失敗しても手元の一覧で続ける
+            await niwa.shell.run("git fetch --prune --quiet", {
+              cwd: ctx.cwd,
+              env: { GIT_TERMINAL_PROMPT: "0" },
+            });
+          }
           // refname:shortだとorigin/HEADは"origin"だけになるので、"/"を含まない行を落とす
-          return (await runLines(niwa, "git branch -r --format='%(refname:short)'", ctx)).filter(
-            (name) => name.includes("/") && !name.endsWith("/HEAD"),
-          );
+          const branches = (
+            await runLines(niwa, "git branch -r --format='%(refname:short)'", ctx)
+          ).filter((name) => name.includes("/") && !name.endsWith("/HEAD"));
+          if (fromClipboard === undefined) return branches;
+          return [fromClipboard, ...branches.filter((name) => name !== fromClipboard)];
         },
-        // PRページ等でコピーしたブランチ名がクリップボードにあれば初期値にする。
-        // 候補に無い値ならniwaterm側で先頭の候補へ落ちる
-        default: async (_ctx, niwa) => {
-          const text = (await niwa.clipboard.read()).trim();
-          if (!/^[\w.-]+(\/[\w.-]+)*$/.test(text)) return undefined;
-          return text.startsWith("origin/") ? text : `origin/${text}`;
-        },
+        // 初期値は候補のいずれかと一致しないと使われないので、optionsでも同じ値を候補へ足している
+        default: async (_ctx, niwa) => clipboardRemoteBranch(niwa),
       },
     },
   },

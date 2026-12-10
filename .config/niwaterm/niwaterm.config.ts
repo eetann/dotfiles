@@ -2,6 +2,7 @@ import { claudePromptJump, defaultAppearance, defineConfig } from "@niwaterm/con
 import { commandTemplates } from "./command-templates.ts";
 import { keybindings } from "./keybindings.ts";
 import { layouts } from "./layouts.ts";
+// NIWATERM_CONFIG_DIR=~/dotfiles/.config/niwaterm niwa-dev init で最新を反映
 
 // このconfigはniwatermアプリのプロセス（Mac: ローカル / WSL運用時: Windows側のBun）で
 // 評価されるため、process.platformで実行中のOSを判定できる
@@ -69,8 +70,8 @@ export default defineConfig({
             /^https?:\/\//.test(path)
               ? niwa.tab.create({ tileId: selection.tileId, url: path })
               : niwa.shell.run(isWindows ? `explorer.exe '${path}'` : `open '${path}'`, {
-                  cwd: selection.cwd,
-                }),
+                cwd: selection.cwd,
+              }),
         },
       ];
     },
