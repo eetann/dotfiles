@@ -195,6 +195,6 @@
   },
   "theme": "dark",
   "preferredNotifChannel": "terminal_bell",
-  "autoCompactEnabled": false,
+  "autoCompactEnabled": true,
   "copyOnSelect": false
 }
