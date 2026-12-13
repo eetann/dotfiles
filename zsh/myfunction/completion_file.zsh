@@ -67,8 +67,8 @@ EOF
 )
 
   local result=$(eval $FZF_CTRL_T_COMMAND | eval $fzf_command)
-  local key=$(echo "$result" | sed -n '1p')
-  local selected=$(echo "$result" | sed -n '2,$p')
+  local key=$(echo "$result" | gsed -n '1p')
+  local selected=$(echo "$result" | gsed -n '2,$p')
 
   # ctrl-t: .mywork専用モード
   if [[ "$key" == "ctrl-t" ]]; then

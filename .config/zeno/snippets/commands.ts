@@ -70,7 +70,7 @@ export const commandSnippets: Snippet[] = [
     name: "difit to default branch",
     keyword: "difitt",
     snippet:
-      `sh -c "echo difit @ $(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's@^origin/@@') --merge-base"`,
+      `sh -c "echo difit @ $(git symbolic-ref --short refs/remotes/origin/HEAD | gsed 's@^origin/@@') --merge-base"`,
     evaluate: true,
   },
   // {
@@ -164,7 +164,7 @@ export const commandSnippets: Snippet[] = [
     name: "mdecho git",
     keyword: "mdg",
     snippet:
-      `sh -c "echo node ~/ghq/github.com/eetann/mdecho/dist/index.js --git $(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's@^origin/@@')"`,
+      `sh -c "echo node ~/ghq/github.com/eetann/mdecho/dist/index.js --git $(git symbolic-ref --short refs/remotes/origin/HEAD | gsed 's@^origin/@@')"`,
     evaluate: true,
   },
   {

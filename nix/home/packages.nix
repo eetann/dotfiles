@@ -28,7 +28,13 @@
       ghq
       git # NixOS側にはシステムgitがないため明示的に追加
       git-lfs
-      gnused # gnu-sed
+      # GNU sedは`gsed`という名前でだけ公開する。`sed`自体は各OSの標準のまま使う
+      # （macOSはBSD sed、NixOSはシステムに入っているGNU sed）。
+      # gnusedを丸ごと入れるとmacOSでも`sed`がGNU版になり、AIが端末に合わないsedを使ってしまうため
+      (runCommandLocal "gsed" { } ''
+        mkdir -p $out/bin
+        ln -s ${gnused}/bin/sed $out/bin/gsed
+      '')
       go
       gomi
       jq

@@ -2,7 +2,7 @@ alias rm='gomi'
 alias la='ls -F --color -alh'
 alias ls='ls -F --color'
 alias reload="source ~/.zshrc"
-alias echopath="echo $PATH | sed -e 's/:/\n/g'"
+alias echopath="echo $PATH | gsed -e 's/:/\n/g'"
 alias manja="man -L ja"
 alias manen="man -L en"
 alias lg='lazygit --use-config-dir="$HOME/.config/lazygit"'
@@ -25,9 +25,9 @@ fi
 case ${OSTYPE} in
   darwin*)
     alias awk="gawk"
-    # nix経由なので元からsed・xargsになる
-    # alias sed="gsed"
+    # nix経由なので元からGNU版のxargsになる
     # alias xargs="gxargs"
+    # sedはあえてmacOS標準のまま。GNU sedが必要ならgsedを使う（nix/home/packages.nix）
     ;;
 esac
 alias idea='nb e idea.md'

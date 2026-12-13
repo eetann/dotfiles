@@ -18,8 +18,8 @@ if [ -z "$result" ]; then
   exit 0
 fi
 
-key=$(echo "$result" | sed -n '1p')
-target_path=$(echo "$result" | sed -n '2p')
+key=$(echo "$result" | gsed -n '1p')
+target_path=$(echo "$result" | gsed -n '2p')
 
 if [ -z "$target_path" ]; then
   exit 0

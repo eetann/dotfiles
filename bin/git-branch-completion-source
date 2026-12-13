@@ -45,7 +45,7 @@ if ! $gh_ok; then
 fi
 
 # detached HEADのworktreeには `branch` 行が出ないため、自然に除外される
-git worktree list --porcelain | sed -n 's|^branch refs/heads/||p' | while IFS= read -r branch; do
+git worktree list --porcelain | gsed -n 's|^branch refs/heads/||p' | while IFS= read -r branch; do
   if grep -qxF "$branch" <<<"$merged_branches"; then
     printf '\033[32m✓ merged\033[0m\t%s\n' "$branch"
   else

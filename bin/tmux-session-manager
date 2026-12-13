@@ -73,8 +73,8 @@ if [ -z "$result" ]; then
 fi
 
 # 結果を解析（1行目がキー、2行目が選択されたセッション名）
-key=$(echo "$result" | sed -n '1p')
-session=$(echo "$result" | sed -n '2p')
+key=$(echo "$result" | gsed -n '1p')
+session=$(echo "$result" | gsed -n '2p')
 
 # アクションに応じて処理
 case "$key" in

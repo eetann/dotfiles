@@ -32,7 +32,7 @@ while true; do
     # mode = worktree
     result=$( { git gtr list --porcelain 2>/dev/null | awk -F'\t' '{print $1}'; echo "$cwd"; } \
       | awk -v cur="$(pwd)" '!seen[$0]++ && $0 != cur' \
-      | sed "s|^${cwd}|.|" \
+      | gsed "s|^${cwd}|.|" \
       | fzf \
         --height=100% \
         --prompt="Worktree> " \
@@ -40,7 +40,7 @@ while true; do
         --no-select-1 \
         --expect=ctrl-t,ctrl-o \
         --ansi \
-        --preview "d=\$(echo {} | sed 's|^\\.|${cwd}|'); git -C \"\$d\" log --color=always --oneline -10 2>/dev/null && echo '---' && git -C \"\$d\" -c color.status=always status --short 2>/dev/null" \
+        --preview "d=\$(echo {} | gsed 's|^\\.|${cwd}|'); git -C \"\$d\" log --color=always --oneline -10 2>/dev/null && echo '---' && git -C \"\$d\" -c color.status=always status --short 2>/dev/null" \
         --preview-window 'right,65%,wrap')
   fi
 
@@ -49,8 +49,8 @@ while true; do
     exit 0
   fi
 
-  key=$(echo "$result" | sed -n '1p')
-  selected=$(echo "$result" | sed -n '2p')
+  key=$(echo "$result" | gsed -n '1p')
+  selected=$(echo "$result" | gsed -n '2p')
 
   # ctrl-t: モード切り替え
   if [ "$key" = "ctrl-t" ]; then
