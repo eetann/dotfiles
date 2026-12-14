@@ -1,16 +1,10 @@
-import { homedir } from "node:os";
 import type { KeybindingsFn } from "@niwaterm/config";
 
-// .tmux.conf: set-option -g @editprompt-cmd "node ~/ghq/github.com/eetann/editprompt/dist/index.js"
-// Windowsのniwatermアプリ本体は`mise run start`でWSLからWindows実機側へ同期して起動される
-// （実プロセスはWindows側のBunランタイム）。キーバインドの関数ハンドラもそのプロセスで
-// 実行されるため、node:osのhomedir()はWindows側のユーザープロファイルを返してしまい
-// WSL側の/home/eetannとは一致しない。editprompt本体はWSL側にしか実体が無いため、
-// Windowsのときだけパスを直書きする
+const home = process.env.HOME ?? process.env.USERPROFILE ?? "";
 const EDITPROMPT_ENTRY =
   process.platform === "win32"
     ? "/home/eetann/ghq/github.com/eetann/editprompt/dist/index.js"
-    : `${homedir()}/ghq/github.com/eetann/editprompt/dist/index.js`;
+    : `${home}/ghq/github.com/eetann/editprompt/dist/index.js`;
 // const EDITPROMPT_LOG_FILE = "/tmp/editprompt.log";
 
 export const keybindings: KeybindingsFn = (niwa) => {
