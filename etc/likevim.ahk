@@ -10,6 +10,12 @@ GroupAdd("terminal", "ahk_exe wezterm-gui.exe")
 GroupAdd("terminal", "ahk_exe niwaterm.exe")
 GroupAdd("terminal", "ahk_exe niwaterm-daily.exe")
 GroupAdd("terminal", "ahk_exe niwaterm-dev.exe")
+GroupAdd("terminal", "ahk_exe nsh-app-niwaterm-native-windows-host.exe")
+
+; nsh版niwaterm（ターミナルタブとブラウザタブが同じウィンドウにいる）
+GroupAdd("niwaterm", "ahk_exe niwaterm-daily.exe")
+GroupAdd("niwaterm", "ahk_exe niwaterm-wip.exe")
+GroupAdd("niwaterm", "ahk_exe nsh-app-niwaterm-native-windows-host.exe")
 GroupAdd("terminal", "ahk_exe bun.exe")
 
 ; Win + r に`shll:startup`を実行して作成されたフォルダに、
@@ -132,6 +138,37 @@ F13 & b::Send("{Left}")
 F13 & p::Send("{Up}")
 F13 & n::Send("{Down}")
 F13 & k::Send("{Blind}^k")
+;-----------------------------------------------------------
+; niwatermのブラウザタブ（ページ・URL欄）では、ターミナル扱いせずブラウザと同じ割り当てにする。
+; ウィンドウは1枚なのでWinActiveでは見分けられず、UI Automationのフォーカス先で見る。
+; ページ（WebView2）にフォーカスがあるとUIAからはウィンドウ本体のPaneに見え、
+; URL欄はAutomationIdが"browser-url"のEditに見える。ターミナルはAutomationIdなしのEdit
+; 同じホットキーは先に定義した#HotIfが優先されるので、terminalのブロックより前に置く
+IsNiwatermBrowserFocused() {
+    static uia := ComObject("{ff48dba4-60ef-4201-aa87-54103eef594e}", "{30cbe57d-d9d0-452a-ab13-7ac5ac4825ee}")
+    el := 0
+    try ComCall(8, uia, "ptr*", &el) ; IUIAutomation::GetFocusedElement
+    if !el
+        return false
+    controlType := 0, bstr := 0
+    try ComCall(21, el, "int*", &controlType) ; IUIAutomationElement::get_CurrentControlType
+    try ComCall(29, el, "ptr*", &bstr) ; IUIAutomationElement::get_CurrentAutomationId
+    ObjRelease(el)
+    automationId := bstr ? StrGet(bstr, "UTF-16") : ""
+    if bstr
+        DllCall("OleAut32\SysFreeString", "ptr", bstr)
+    return controlType = 50033 || automationId = "browser-url" ; 50033 = UIA_PaneControlTypeId
+}
+#HotIf WinActive("ahk_group niwaterm") && IsNiwatermBrowserFocused()
+F13 & a::Send("{Home}")
+F13 & e::Send("{End}")
+F13 & d::Send("{Del}")
+F13 & h::Send("{BS}")
+F13 & f::Send("{Right}")
+F13 & b::Send("{Left}")
+F13 & p::Send("{Up}")
+F13 & n::Send("{Down}")
+#HotIf
 ;-----------------------------------------------------------
 #HotIf WinActive("ahk_group terminal", )
 F13 & a::Send("{Blind}^a")

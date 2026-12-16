@@ -1,4 +1,9 @@
-import { claudePromptJump, defaultAppearance, defineConfig } from "@niwaterm/config";
+import {
+  claudePromptJump,
+  defaultAppearance,
+  defineConfig,
+  type SelectionMenuItem,
+} from "@niwaterm/config";
 import { commandTemplates } from "./command-templates.ts";
 import { keybindings } from "./keybindings.ts";
 import { layouts } from "./layouts.ts";
@@ -12,16 +17,20 @@ export default defineConfig({
   keybindings,
   appearance: {
     ...defaultAppearance,
-    // 夕方の海。水平線の残照（上）から夕凪の深い藍（下）へ落としていく
+    // 夕方の海。左上に沈みかけの夕日の丸い光、右下に薄暮の雲の紫を滲ませ、地は夕凪の深い藍
     background: "#0d2635",
     backgroundOpacity: 0.93,
     foreground: "#d6e2e7",
     backgroundImage: [
-      "linear-gradient(to bottom,",
-      "rgba(255, 158, 102, 0.18) 0%,",
-      "rgba(226, 118, 128, 0.12) 14%,",
-      "rgba(104, 92, 148, 0.10) 32%,",
-      "rgba(13, 38, 53, 0) 62%)",
+      "radial-gradient(circle at 4% 2%,",
+      "rgba(255, 158, 102, 0.55) 0px,",
+      "rgba(255, 140, 96, 0.32) 200px,",
+      "rgba(226, 118, 128, 0.14) 420px,",
+      "rgba(13, 38, 53, 0) 680px),",
+      "radial-gradient(circle at 100% 100%,",
+      "rgba(104, 92, 148, 0.30) 0px,",
+      "rgba(104, 92, 148, 0.12) 300px,",
+      "rgba(13, 38, 53, 0) 620px)",
     ].join(" "),
     ansiColors: [
       "#2c4356", // 0 黒: 夕闇の海面
@@ -62,18 +71,29 @@ export default defineConfig({
     // 選択範囲を右クリックした時のメニュー項目
     selectionMenu: (selection, niwa) => {
       const path = selection.text.trim();
-      return [
+      const isUrl = /^https?:\/\//.test(path);
+      const items: SelectionMenuItem[] = [
         {
-          label: "開く",
-          // URLは同じタイルのブラウザタブで、それ以外（ファイルのパス等）はOSの既定のアプリで開く
+          // OSの既定のアプリ（URLなら既定のブラウザ）で開く。
+          // Windowsのshell.runはWSLで動くため、パスはwslpathでWindowsの形に直してからexplorer.exeへ渡す
+          label: "openコマンド",
           run: () =>
-            /^https?:\/\//.test(path)
-              ? niwa.tab.create({ tileId: selection.tileId, url: path })
-              : niwa.shell.run(isWindows ? `explorer.exe '${path}'` : `open '${path}'`, {
-                cwd: selection.cwd,
-              }),
+            isUrl
+              ? niwa.link.openExternal(path)
+              : niwa.shell.run(
+                isWindows ? `explorer.exe "$(wslpath -w '${path}')"` : `open '${path}'`,
+                { cwd: selection.cwd },
+              ),
         },
       ];
+      if (isUrl) {
+        // 同じタイルにniwatermのブラウザタブを開く
+        items.push({
+          label: "タブで開く",
+          run: () => niwa.tab.create({ tileId: selection.tileId, url: path }),
+        });
+      }
+      return items;
     },
   },
   hoverButtons: [
