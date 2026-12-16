@@ -8,5 +8,12 @@ return {
       visibility = "active",
       hide_if_all_visible = true,
     },
+    providers = {
+      -- 大文字入りの単語を*や#で検索してハイライトが残っていると、放置中も
+      -- 毎秒60回再描画してCPUを30%前後使い続けるため、検索連携を切る。
+      -- SafeStateのたびに走るsmartcaseの判定（7d18dc0で追加）が原因。
+      -- 上流で直ったらこの設定は消してよい
+      search = false,
+    },
   },
 }
