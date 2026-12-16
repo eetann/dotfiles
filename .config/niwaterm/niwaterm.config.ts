@@ -51,6 +51,12 @@ export default defineConfig({
       "#e2ecf0",
     ],
     titleBar: "hidden",
+    ui: {
+      ...defaultAppearance.ui,
+      border: "#4f6f86", // 薄暮の水平線
+      accent: "#6fa8dc", // 沖（ansi 4）。フォーカス中の枠
+      scrollbar: "#3e5a70", // ansi 8
+    },
   },
   board: {
     // 並行して動かしているワークツリーが今どの段階かをサイドバーのバッジで出す。
