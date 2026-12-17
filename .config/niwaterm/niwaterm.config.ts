@@ -54,7 +54,7 @@ export default defineConfig({
     ui: {
       ...defaultAppearance.ui,
       border: "#4f6f86", // 薄暮の水平線
-      accent: "#6fa8dc", // 沖（ansi 4）。フォーカス中の枠
+      accent: "#b4dcf7", // 白波寄りの明るい沖。border（薄暮の水平線）と見分けがつく明るさにする
       scrollbar: "#3e5a70", // ansi 8
     },
   },
