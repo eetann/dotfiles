@@ -30,6 +30,11 @@
       # meetingbarと同様にNix(home.packages)ではなくHomebrew caskで入れる。
       # `thaw`はmacOS 26向けで、macOS 27対応のThaw 3は`thaw@beta`で配布されている
       "thaw@beta"
+
+      # Tailscale: 公式が推奨するStandalone版（GUI）。システム拡張とVPNの許可が必要で、
+      # アプリ自身が自動更新するため、Nix(home.packages)ではなくHomebrew caskで入れる。
+      # CLIのみの`services.tailscale`（nix-darwin）とは併用しないこと
+      "tailscale-app"
     ];
   };
 }
