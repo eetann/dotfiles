@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# グループ専用VPN（Interlink の GroupVPN.app）をコマンドでオンオフする。
+# アプリに同梱の openvpn と、アプリが保存した config.ovpn をそのまま使う。
+#
+# アプリは接続時に Wi-Fi の DNS を VPN 内の DNS（10.200.0.1）へ書き換える。
+# Tailscale が DNS を預かっていると、そこへの転送がタイムアウトしてどのサイトも開けなくなる。
+# openvpn を直接動かせば DNS は書き換わらないので、Tailscale をつないだまま使える。
+# その代わり、DNS の問い合わせは VPN の外を通る。
+#
+# ユーザー名とパスワードは macOS のキーチェーンに置く（最初に groupvpn login で登録する）。
+
+keychain_service="groupvpn-cli"
+openvpn="/Applications/GroupVPN.app/Contents/Resources/OpenVPN/openvpn"
+config="$HOME/Library/Application Support/interlink/groupvpn/OpenVPN/config.ovpn"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/groupvpn"
+log_file="$state_dir/openvpn.log"
+connect_timeout=30
+
+usage() {
+  cat <<'EOF'
+Usage: groupvpn <command>
+  login   ユーザー名とパスワードをキーチェーンに登録する（変更するときも同じ）
+  up      VPN をオンにする
+  down    VPN をオフにする
+  status  接続の状態を表示する（--short で off / connecting / on / bypass だけを出す）
+EOF
+}
+
+die() {
+  echo "$*" >&2
+  exit 1
+}
+
+# このスクリプトで起動した openvpn の PID。アプリが起動したものは --log の値が違うので当たらない
+vpn_pid() {
+  pgrep -f "^${openvpn} .*--log ${log_file}" | head -n 1
+}
+
+# 再接続中は古い「接続完了」の行がログに残っているので、最後の状態だけを見る
+is_connected() {
+  grep -E 'Initialization Sequence Completed|process restarting' "$log_file" 2>/dev/null |
+    tail -n 1 | grep -q 'Initialization Sequence Completed'
+}
+
+# 1.1.1.1 への通信が出ていくインターフェース。VPN を通っていれば utun〜、通っていなければ en0 などになる
+exit_interface() {
+  route -n get 1.1.1.1 2>/dev/null | awk '/interface:/ { print $2 }'
+}
+
+# bypass は、つながっているのに通信が VPN を通っていない状態
+vpn_state() {
+  if [ -z "$(vpn_pid)" ]; then
+    echo off
+  elif ! is_connected; then
+    echo connecting
+  elif [[ "$(exit_interface)" == utun* ]]; then
+    echo on
+  else
+    echo bypass
+  fi
+}
+
+# niwaterm のステータスバー（.config/niwaterm/niwaterm.config.ts の id: "groupvpn"）をすぐに更新する。
+# niwaterm が動いていなくても VPN の操作には関係ないので、失敗は無視する
+refresh_status_bar() {
+  command -v niwa >/dev/null && niwa status-bar refresh --item groupvpn >/dev/null 2>&1
+  return 0
+}
+
+stop_vpn() {
+  local pid=$1
+  sudo kill "$pid" || return 1
+  # config.ovpn の explicit-exit-notify でサーバーへ切断を伝えるため、終了まで数秒かかる
+  for _ in $(seq 1 15); do
+    [ -z "$(vpn_pid)" ] && return 0
+    sleep 1
+  done
+  return 1
+}
+
+cmd_login() {
+  local username
+  read -r -p "VPN のユーザー名: " username
+  [ -n "$username" ] || die "ユーザー名が空"
+  # ユーザー名を変えたときに古い項目が残らないよう、消してから登録する
+  security delete-generic-password -s "$keychain_service" >/dev/null 2>&1
+  # -w を最後に置いて値を省くと、パスワードを画面に出さずに聞いてくれる
+  security add-generic-password -s "$keychain_service" -a "$username" -w ||
+    die "キーチェーンに登録できなかった"
+  echo "キーチェーンに登録した（項目名: $keychain_service）"
+}
+
+cmd_up() {
+  local username password pid
+  [ -x "$openvpn" ] || die "openvpn が見つからない: $openvpn"
+  [ -r "$config" ] || die "設定ファイルが見つからない（GroupVPN.app で一度接続すると作られる）: $config"
+
+  if [ -n "$(vpn_pid)" ]; then
+    echo "すでにオンになっている"
+    cmd_status
+    return
+  fi
+  if pgrep -x openvpn >/dev/null; then
+    die "別の openvpn が動いている。GroupVPN.app で接続中なら切断してから実行して"
+  fi
+
+  username=$(security find-generic-password -s "$keychain_service" 2>/dev/null |
+    awk -F'"' '/"acct"<blob>=/ { print $4 }')
+  password=$(security find-generic-password -s "$keychain_service" -w 2>/dev/null)
+  if [ -z "$username" ] || [ -z "$password" ]; then
+    die "ユーザー名とパスワードが未登録。先に groupvpn login を実行して"
+  fi
+
+  # 先に自分の権限でログを作っておくと、root で動く openvpn のログを sudo なしで読める
+  mkdir -p "$state_dir"
+  : >"$log_file"
+
+  # 認証情報を標準入力で渡すので、sudo のパスワードは先に聞いておく
+  sudo -v || exit 1
+  printf '%s\n%s\n' "$username" "$password" |
+    sudo "$openvpn" --config "$config" --auth-user-pass /dev/stdin \
+      --verb 3 --daemon --log "$log_file"
+  # 成功・失敗のどちらで抜けても、最後の状態をステータスバーに出す
+  trap refresh_status_bar EXIT
+
+  refresh_status_bar
+  echo "接続中..."
+  for _ in $(seq 1 "$connect_timeout"); do
+    if is_connected; then
+      cmd_status
+      return
+    fi
+    if [ -z "$(vpn_pid)" ]; then
+      tail -n 5 "$log_file" >&2
+      if grep -q 'AUTH_FAILED' "$log_file"; then
+        die "認証に失敗した。groupvpn login で登録し直して"
+      fi
+      die "接続できなかった。ログ: $log_file"
+    fi
+    sleep 1
+  done
+
+  tail -n 5 "$log_file" >&2
+  pid=$(vpn_pid)
+  [ -n "$pid" ] && stop_vpn "$pid"
+  die "${connect_timeout}秒待ってもつながらなかったので中止した。ログ: $log_file"
+}
+
+cmd_down() {
+  local pid
+  pid=$(vpn_pid)
+  if [ -z "$pid" ]; then
+    echo "オフ（groupvpn up で起動した VPN は動いていない）"
+    return
+  fi
+  trap refresh_status_bar EXIT
+  echo "切断中..."
+  stop_vpn "$pid" || die "openvpn が終了しない（PID $pid）。groupvpn-recover を試して"
+  echo "オフ"
+}
+
+cmd_status() {
+  local state
+  state=$(vpn_state)
+  if [ "${1:-}" = "--short" ]; then
+    echo "$state"
+    return
+  fi
+  case "$state" in
+    off) echo "オフ" ;;
+    connecting) echo "接続中（まだ完了していない）。ログ: $log_file" ;;
+    on) echo "オン（通信の出口: $(exit_interface)）" ;;
+    bypass) echo "つながっているが、通信が VPN を通っていない（通信の出口: $(exit_interface)）" ;;
+  esac
+}
+
+case "${1:-}" in
+  login) cmd_login ;;
+  up) cmd_up ;;
+  down) cmd_down ;;
+  status) cmd_status "${2:-}" ;;
+  -h | --help) usage ;;
+  *)
+    usage >&2
+    exit 1
+    ;;
+esac
