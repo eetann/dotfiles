@@ -3,15 +3,45 @@ import {
   defaultAppearance,
   defineConfig,
   type SelectionMenuItem,
+  type StatusBarComponentConfig,
+  ui,
 } from "@niwaterm/config";
 import { commandTemplates } from "./command-templates.ts";
 import { keybindings } from "./keybindings.ts";
 import { layouts } from "./layouts.ts";
 // NIWATERM_CONFIG_DIR=~/dotfiles/.config/niwaterm niwa-dev init で最新を反映
 
-// このconfigはniwatermアプリのプロセス（Mac: ローカル / WSL運用時: Windows側のBun）で
-// 評価されるため、process.platformで実行中のOSを判定できる
 const isWindows = process.platform === "win32";
+
+// グループ専用VPNの状態。キーはbin/groupvpnの`status --short`が出す値
+const groupvpnViews = {
+  on: { icon: "shield-check", tone: "success", tooltip: "グループ専用VPN: オン" },
+  connecting: { icon: "shield-ellipsis", tone: "warning", tooltip: "グループ専用VPN: 接続中" },
+  bypass: {
+    icon: "shield-alert",
+    tone: "destructive",
+    tooltip: "グループ専用VPN: つながっているが、通信がVPNを通っていない",
+  },
+  off: { icon: "shield-off", tone: "muted", tooltip: "グループ専用VPN: オフ" },
+} as const;
+
+const groupvpnStatus: StatusBarComponentConfig = {
+  // bin/groupvpnがオンオフしたときに、このidを指して更新する
+  id: "groupvpn",
+  // コマンドを使わずに切れたときも気付けるように、定期的にも見に行く。
+  // niwa.shell.runは毎回ログインシェルを起動する（約0.2秒）ので、間隔は長めにする
+  interval: 30_000,
+  render: async (_ctx, niwa) => {
+    const { stdout } = await niwa.shell.run("~/dotfiles/bin/groupvpn status --short");
+    const state = stdout.trim();
+    if (!(state in groupvpnViews)) return null;
+    const { icon, tone, tooltip } = groupvpnViews[state as keyof typeof groupvpnViews];
+    return {
+      content: ui.Row({ gap: 1 }, ui.Icon({ name: icon, tone }), ui.Text({ tone }, "VPN")),
+      tooltip,
+    };
+  },
+};
 
 export default defineConfig({
   keybindings,
@@ -71,6 +101,10 @@ export default defineConfig({
       { id: "need-apply", label: "apply必須", color: "#e8836f" },
       { id: "test-functionality", label: "動作確認", color: "#f59a84" },
     ],
+  },
+  statusBar: {
+    // bin/groupvpnはMac専用
+    right: isWindows ? ["builtin:cwd"] : [groupvpnStatus, "builtin:cwd"],
   },
   mouse: {
     copyOnSelect: false,
