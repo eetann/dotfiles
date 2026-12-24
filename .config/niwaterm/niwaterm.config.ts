@@ -15,14 +15,18 @@ const isWindows = process.platform === "win32";
 
 // グループ専用VPNの状態。キーはbin/groupvpnの`status --short`が出す値
 const groupvpnViews = {
-  on: { icon: "shield-check", tone: "success", tooltip: "グループ専用VPN: オン" },
-  connecting: { icon: "shield-ellipsis", tone: "warning", tooltip: "グループ専用VPN: 接続中" },
+  on: { icon: "shield-check", tone: "success", tooltip: "グループ専用VPN: オン（クリックで切断）" },
+  connecting: {
+    icon: "shield-ellipsis",
+    tone: "warning",
+    tooltip: "グループ専用VPN: 接続中（クリックで中止）",
+  },
   bypass: {
     icon: "shield-alert",
     tone: "destructive",
-    tooltip: "グループ専用VPN: つながっているが、通信がVPNを通っていない",
+    tooltip: "グループ専用VPN: つながっているが、通信がVPNを通っていない（クリックで切断）",
   },
-  off: { icon: "shield-off", tone: "muted", tooltip: "グループ専用VPN: オフ" },
+  off: { icon: "shield-off", tone: "muted", tooltip: "グループ専用VPN: オフ（クリックで接続）" },
 } as const;
 
 const groupvpnStatus: StatusBarComponentConfig = {
@@ -40,6 +44,16 @@ const groupvpnStatus: StatusBarComponentConfig = {
       content: ui.Row({ gap: 1 }, ui.Icon({ name: icon, tone }), ui.Text({ tone }, "VPN")),
       tooltip,
     };
+  },
+  // sudoの認証（Touch IDかパスワード）が要るのでポップアップで動かす。
+  // 終わると自動で閉じるので、失敗したときだけエラーを読めるように止める
+  run: (_ctx, niwa) => {
+    niwa.popup.open({
+      command:
+        "~/dotfiles/bin/groupvpn toggle || { printf '\\nEnterで閉じる'; read -r; }",
+      width: 50,
+      height: 30,
+    });
   },
 };
 

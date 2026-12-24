@@ -24,6 +24,7 @@ Usage: groupvpn <command>
   login   ユーザー名とパスワードをキーチェーンに登録する（変更するときも同じ）
   up      VPN をオンにする
   down    VPN をオフにする
+  toggle  オフならオンに、それ以外（接続中も含む）ならオフにする
   status  接続の状態を表示する（--short で off / connecting / on / bypass だけを出す）
 EOF
 }
@@ -155,10 +156,20 @@ cmd_down() {
     echo "オフ（groupvpn up で起動した VPN は動いていない）"
     return
   fi
+  # 認証をやめたときに「openvpn が終了しない」と出さないよう、先に聞いておく
+  sudo -v || exit 1
   trap refresh_status_bar EXIT
   echo "切断中..."
   stop_vpn "$pid" || die "openvpn が終了しない（PID $pid）。groupvpn-recover を試して"
   echo "オフ"
+}
+
+cmd_toggle() {
+  if [ "$(vpn_state)" = off ]; then
+    cmd_up
+  else
+    cmd_down
+  fi
 }
 
 cmd_status() {
@@ -180,6 +191,7 @@ case "${1:-}" in
   login) cmd_login ;;
   up) cmd_up ;;
   down) cmd_down ;;
+  toggle) cmd_toggle ;;
   status) cmd_status "${2:-}" ;;
   -h | --help) usage ;;
   *)
