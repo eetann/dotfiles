@@ -8,6 +8,28 @@ let
     rev = "490121876701f472e7596b606048a7e1b73b5b03";
     hash = "sha256-sCZjmx13YjdUVJeG/OZ/O5hx34k5mo1enDS7smUv1K8=";
   };
+
+  # gitstatus(powerlevel10kのgit表示)が使うフォーク版libgit2は、clang 23で
+  # incompatible-pointer-typesのエラーになりビルドできないため、警告に下げて回避する。
+  # Linux(gcc)では不要なリビルドを避けるためnixpkgsのものをそのまま使う。
+  # nixpkgs側で修正されたら、この上書きは消して pkgs.zsh-powerlevel10k に戻す
+  gitstatus = pkgs.gitstatus.override {
+    callPackage =
+      path: args:
+      (pkgs.callPackage path args).overrideAttrs (old: {
+        env = (old.env or { }) // {
+          NIX_CFLAGS_COMPILE = toString [
+            (old.env.NIX_CFLAGS_COMPILE or "")
+            "-Wno-error=incompatible-pointer-types"
+          ];
+        };
+      });
+  };
+  zsh-powerlevel10k =
+    if pkgs.stdenv.cc.isClang then
+      pkgs.zsh-powerlevel10k.override { inherit gitstatus; }
+    else
+      pkgs.zsh-powerlevel10k;
 in
 {
   # nixpkgsのプラグインを~/.zsh/plugins/に配置
@@ -16,7 +38,7 @@ in
   home.file.".zsh/plugins/fast-syntax-highlighting".source =
     "${pkgs.zsh-fast-syntax-highlighting}/share/zsh/plugins/fast-syntax-highlighting";
   home.file.".zsh/plugins/powerlevel10k".source =
-    "${pkgs.zsh-powerlevel10k}/share/zsh/themes/powerlevel10k";
+    "${zsh-powerlevel10k}/share/zsh/themes/powerlevel10k";
   home.file.".zsh/plugins/fzf".source = "${pkgs.fzf}/share/fzf";
 
   # zenoはdenoを `--node-modules-dir=auto` で起動するため、

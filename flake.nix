@@ -18,7 +18,10 @@
     agent-skills.url = "github:Kyure-A/agent-skills-nix";
     ax = {
       url = "github:yusukebe/ax";
-      inputs.nixpkgs.follows = "nixpkgs";
+      # axのビルドに必要なzig 0.15.2がclang 23でコンパイルできないため、
+      # nixpkgsはfollowsさせず、ax側のflake.lockと同じrevに固定する。
+      # (revを書かないとnixpkgs-unstableの最新で固定され、clang 23に戻ってしまう)
+      inputs.nixpkgs.url = "github:NixOS/nixpkgs/421eebfd0ec7bccd4abe826ce62d7e6e83129493";
     };
     design-skills = {
       url = "github:mae616/design-skills";
