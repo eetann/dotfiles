@@ -32,27 +32,83 @@ else
   gomi_opt=-f
 fi
 
+# 旧来のゴミ箱は「年/月/日/UUID/ファイル」の形で保存されている
+gomi_dir="$HOME/.gomi"
+xdg_trash="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
+
+if [ "$(uname)" = "Darwin" ]; then
+  one_day_ago=$(date -v-1d +%Y-%m-%dT%H:%M:%S)
+  limit=$(date -v-8d +%Y%m%d)
+else
+  one_day_ago=$(date -d '1 day ago' +%Y-%m-%dT%H:%M:%S)
+  limit=$(date -d '8 days ago' +%Y%m%d)
+fi
+
+# 1GB以上か
+is_large() {
+  local kb
+  kb=$(du -sk "$1" 2>/dev/null | awk 'NR == 1 { print $1 }')
+  [ "${kb:-0}" -ge $((1024 * 1024)) ]
+}
+
+remove() {
+  echo "$1"
+  if [ "$dry_run" = false ]; then
+    # Goのモジュールキャッシュのように書き込み権限のないディレクトリがあると消せないため
+    chmod -R u+w "$1"
+    rm -rf "$1"
+  fi
+}
+
 # 1週間より前にゴミ箱へ移したものを完全に削除する
 log "gomi --prune=1w"
 gomi --prune=1w "$gomi_opt"
+
+# 1GB以上のものは、1週間待たずに1日で完全に削除する。ビルドの残骸などが数十GBになることがあるため。
+# gomiの設定の history.exclude.size.max（10GB）を超えるものは --prune の対象からも外れて
+# ずっと残るので、gomiに頼らず削除日時を見て消す。
+# 残ったメタデータは、下の --prune=orphans で消える
+if [ -d "$xdg_trash/info" ]; then
+  log "remove entries of 1GB or more deleted before $one_day_ago in $xdg_trash"
+  # 「.next」のようなドットで始まるものもあるので、globではなくfindで列挙する
+  find "$xdg_trash/info" -mindepth 1 -maxdepth 1 -name '*.trashinfo' -print0 |
+    while IFS= read -r -d '' info; do
+      deleted_at=$(sed -n 's/^DeletionDate=//p' "$info")
+      if [ -z "$deleted_at" ] || [[ ! "$deleted_at" < "$one_day_ago" ]]; then
+        continue
+      fi
+      file="$xdg_trash/files/$(basename "$info" .trashinfo)"
+      if [ -e "$file" ] && is_large "$file"; then
+        remove "$file"
+      fi
+    done
+fi
+
+# 旧来のゴミ箱の1GB以上のもの。日付しかわからないので、確実に1日たっている一昨日以前のものを消す
+if [ -d "$gomi_dir" ]; then
+  large_limit=${one_day_ago%T*}
+  large_limit=${large_limit//-/}
+  log "remove entries of 1GB or more older than $large_limit in $gomi_dir"
+  find "$gomi_dir" -mindepth 4 -maxdepth 4 -type d \
+    -path "$gomi_dir/[0-9][0-9][0-9][0-9]/[0-9][0-9]/[0-9][0-9]/*" |
+    while IFS= read -r dir; do
+      day=$(dirname "${dir#"$gomi_dir"/}")
+      day=${day//\//}
+      if [ "$day" -lt "$large_limit" ] && is_large "$dir"; then
+        remove "$dir"
+      fi
+    done
+fi
 
 # XDGのゴミ箱で、本体（files/）がなくなったメタデータ（info/*.trashinfo）を削除する。
 # files/ を手で消したときに残る。orphansは期間指定と同時に指定できないので別に実行する
 log "gomi --prune=orphans"
 gomi --prune=orphans "$gomi_opt"
 
-# 旧来のゴミ箱は「年/月/日/UUID/ファイル」の形で保存されている
-gomi_dir="$HOME/.gomi"
-
 # gomiの履歴に載っていないもの（移動の途中で失敗したものなど）は --prune では消えず、ずっと残る。
 # 11GBのファイルが残っていたことがあるので、日付のディレクトリを見て消す。
 # gomiが管理しているものはgomiに消させたいので、--prune=1w より1日長くしている
 if [ -d "$gomi_dir" ]; then
-  if [ "$(uname)" = "Darwin" ]; then
-    limit=$(date -v-8d +%Y%m%d)
-  else
-    limit=$(date -d '8 days ago' +%Y%m%d)
-  fi
   log "remove entries older than $limit in $gomi_dir"
   find "$gomi_dir" -mindepth 3 -maxdepth 3 -type d \
     -path "$gomi_dir/[0-9][0-9][0-9][0-9]/[0-9][0-9]/[0-9][0-9]" |
@@ -62,12 +118,7 @@ if [ -d "$gomi_dir" ]; then
       if [ "$day" -ge "$limit" ]; then
         continue
       fi
-      echo "$dir"
-      if [ "$dry_run" = false ]; then
-        # Goのモジュールキャッシュのように書き込み権限のないディレクトリがあると消せないため
-        chmod -R u+w "$dir"
-        rm -rf "$dir"
-      fi
+      remove "$dir"
     done
 fi
 
