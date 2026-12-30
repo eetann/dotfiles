@@ -158,14 +158,6 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
   end,
 })
 
--- 外部によるファイル編集の反映
-vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
-  pattern = "*",
-  callback = function()
-    vim.cmd("checktime")
-  end,
-})
-
 -- ref: https://zenn.dev/vim_jp/articles/ff6cd224fab0c7
 vim.api.nvim_create_autocmd("QuitPre", {
   callback = function()
