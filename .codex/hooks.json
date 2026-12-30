@@ -41,6 +41,15 @@
             "command": "cc-safety-net hook --codex"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "CC_SAFETY_NET_HOME=~/.config/cc-safety-net/personal cc-safety-net hook --codex"
+          }
+        ]
       }
     ],
     "PermissionRequest": [

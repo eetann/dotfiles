@@ -1,0 +1,34 @@
+{
+  "rulebook_version": 2,
+  "name": "personal-git",
+  "version": "1.0.0",
+  "description": "個人用の環境だけで止めるgit操作。仕事用（~/.claude_work・~/.codex_work）では読み込まない",
+  "allowed_commands": ["git"],
+  "options_with_values": {
+    "git": ["-c", "-C", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"]
+  },
+  "rules": [
+    {
+      "name": "block-git-push",
+      "command": "git",
+      "match": { "command_path": ["push"] },
+      "reason": "git pushはユーザーが自分で行う。コミットまでで止めて、pushが必要なことを伝える。",
+      "intent": "manual_only"
+    },
+    {
+      "name": "block-git-reset",
+      "command": "git",
+      "match": { "command_path": ["reset"] },
+      "reason": "git resetは禁止。ステージを外すだけならgit restore --stagedを使う。",
+      "intent": "use_alternative"
+    }
+  ],
+  "tests": [
+    { "command": "git push origin main", "expect": "blocked", "rule": "block-git-push" },
+    { "command": "git -C sub push", "expect": "blocked", "rule": "block-git-push" },
+    { "command": "git push --force-with-lease=main", "expect": "blocked", "rule": "block-git-push" },
+    { "command": "git reset HEAD file.txt", "expect": "blocked", "rule": "block-git-reset" },
+    { "command": "git restore --staged file.txt", "expect": "allowed" },
+    { "command": "git stash push", "expect": "allowed" }
+  ]
+}

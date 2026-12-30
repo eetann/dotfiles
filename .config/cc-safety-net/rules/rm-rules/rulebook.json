@@ -1,0 +1,20 @@
+{
+  "rulebook_version": 1,
+  "name": "rm-rules",
+  "version": "1.0.0",
+  "description": "標準のルールでは作業ディレクトリ内なら通るrm -rfも止める",
+  "allowed_commands": ["rm"],
+  "rules": [
+    {
+      "name": "block-rm-rf",
+      "command": "rm",
+      "block_args": ["-rf", "-fr", "-Rf", "-fR"],
+      "reason": "rm -rfは禁止。消したいものはgomiでゴミ箱に移すか、ユーザーに頼む。",
+      "intent": "use_alternative"
+    }
+  ],
+  "tests": [
+    { "command": "rm -rf dist", "expect": "blocked", "rule": "block-rm-rf" },
+    { "command": "rm dist/a.js", "expect": "allowed" }
+  ]
+}

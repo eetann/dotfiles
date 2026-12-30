@@ -38,7 +38,6 @@
       "Bash(more *.secret*)",
       "Read(id_rsa)",
       "Read(id_ed25519)",
-      "Bash(curl:*)",
       "Bash(wget:*)",
       "Bash(rm -rf /)",
       "Bash(rm -rf ~)",
@@ -79,6 +78,16 @@
           {
             "type": "command",
             "command": "cc-safety-net hook --coding-cli",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "CC_SAFETY_NET_HOME=~/.config/cc-safety-net/personal cc-safety-net hook --coding-cli",
             "timeout": 10
           }
         ]
