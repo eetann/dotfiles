@@ -1,6 +1,14 @@
 export ZDIR=$HOME/dotfiles/zsh
 
 source $ZDIR/000_path.zsh
+
+# 非対話で.zshrcを読むのは、AIエージェントがシェルのスナップショットを作るときだけ。
+# 人間向けの設定が混ざるとAIの想定とコマンドの挙動がずれるため、ここで抜ける
+if [[ ! -o interactive ]]; then
+  source $ZDIR/ai.zsh
+  return
+fi
+
 source $ZDIR/001_operation.zsh
 # p10kのSSH検出(_p9k_init_ssh)をスキップ（ローカル専用なので不要）
 typeset -gix P9K_SSH=0
@@ -22,13 +30,6 @@ foreach script ($ZDIR/myfunction/*.zsh) {
 
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
-# pnpm
-export PNPM_HOME="$HOME/.local/share/pnpm"
-case ":$PATH:" in
-  *":$PNPM_HOME:"*) ;;
-  *) export PATH="$PNPM_HOME:$PATH" ;;
-esac
-# pnpm end
 # mise activateの遅延ロード（precmd one-shot）
 # 起動時ではなく最初のプロンプト表示直前に初期化する
 #

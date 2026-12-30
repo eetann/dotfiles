@@ -34,6 +34,14 @@ if [ -e $HOME/Library/Android/sdk ]; then
   )
 fi
 
+# pnpm
+export PNPM_HOME="$HOME/.local/share/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+# pnpm end
+
 # 重複排除とパスの順序維持
 typeset -U path PATH
 
