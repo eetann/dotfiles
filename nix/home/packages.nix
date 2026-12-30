@@ -42,7 +42,6 @@
       luarocks
       libredwg
       nb
-      neovim
       nodejs
       nvd # Nixプロファイルのdiff表示
       opencode

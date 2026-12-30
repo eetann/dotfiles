@@ -20,6 +20,7 @@ flake.nix                    ← エントリポイント
 └── nix/home/                ← home-manager（dotfiles管理、両OS共通）
     ├── default.nix          ← シンボリックリンク管理（mkOutOfStoreSymlink）
     ├── packages.nix         ← CLIパッケージ一覧
+    ├── neovim.nix           ← Neovim本体とLSPサーバー・フォーマッタ
     └── tmux.nix             ← tmuxプラグイン管理
 ```
 
@@ -91,6 +92,12 @@ xdg.configFile = mkConfigFiles [
 ### CLIパッケージの追加
 
 `nix/home/packages.nix` の `home.packages` に追加。
+
+### NeovimのLSPサーバーの追加
+
+1. `nix/home/neovim.nix` の `tools` にパッケージを追加（rebuildが必要）
+2. `.config/nvim/lua/plugins/lsp/server-register.lua` の `servers` にサーバー名を追加
+3. 設定を変えたい場合だけ `.config/nvim/after/lsp/<サーバー名>.lua` を作成
 
 ## コーディング規約
 

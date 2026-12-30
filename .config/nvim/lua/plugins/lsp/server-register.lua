@@ -1,32 +1,19 @@
--- angular-language-server
--- python-lsp-server # pylsp
--- cssls
--- nil_ls
--- phpactor
--- php-cs-fixer
--- stylua
--- typescript-language-server
-require("mason").setup()
-require("mason-lspconfig").setup()
-
-local other_lsp = {
-  -- list
+-- サーバー本体は nix/home/neovim.nix で入れる。
+-- biome・oxc系だけはプロジェクトのnode_modulesにあるものを使う
+local servers = {
+  "astro",
   "biome",
+  "cssls",
   "eslint",
+  "jsonls",
+  "lua_ls",
+  "nixd",
   "oxc_lsp", -- 古い
   "oxfmt",
   "oxlint",
-  "jsonls",
-  -- "denols",
-  -- "laravel-language-server", -- disable
+  "ts_ls",
+  "yamlls",
   -- "markdown-language-server", -- disabled by default
   -- "ts_ls_for_without_install", -- disabled by default
 }
-for _, server_name in pairs(other_lsp) do
-  vim.lsp.enable(server_name)
-end
-
-if os.getenv("TS_LS_GLOBAL") == "1" then
-  vim.lsp.disable("ts_ls")
-  vim.lsp.enable("ts_old_project_ls")
-end
+vim.lsp.enable(servers)

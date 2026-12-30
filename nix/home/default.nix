@@ -53,6 +53,7 @@ in
   imports = [
     ./packages.nix
     ./gh.nix
+    ./neovim.nix
     ./tmux.nix
     ./zsh.nix
     ./dictionary.nix
