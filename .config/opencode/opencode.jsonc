@@ -57,7 +57,6 @@
       "more *.secret*": "deny",
       "curl*": "deny",
       "wget*": "deny",
-      "git push*": "deny",
       "git reset*": "deny",
       "git rebase*": "deny",
       "sudo*": "deny",
