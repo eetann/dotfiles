@@ -82,7 +82,10 @@ done
 # Neovimのログ（lsp.logはローテーションされず溜まり続ける）
 # ~/.local/state/nvim にはshada（コマンド履歴やマーク）なども入っているので、ディレクトリごとは消さない。
 # 起動中のNeovimが開いたままでも容量が空くよう、削除ではなく中身を空にする
-for file in "$HOME"/.local/state/nvim/*.log "$HOME/.local/state/nvim/log"; do
+for file in \
+  "$HOME"/.local/state/nvim/logs/*.log \
+  "$HOME"/.local/state/nvim/*.log \
+  "$HOME/.local/state/nvim/log"; do
   if [ -f "$file" ]; then
     log "truncate $file"
     : >"$file"
