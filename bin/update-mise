@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# mise（nix/pkgs/mise-bin）を、公開から3日以上経った中で最新のリリースに更新する。
+# 公開直後のバージョンは不具合や改ざんが見つかっていない可能性があるため避ける。
+# miseのリリースは公開後に差し替えできない（immutable）ので、公開日時だけで判定できる。
+#
+# 書き換えるのは sources.json だけ。反映にはこのあと nix-switch-cmd などでswitchする。
+
+min_age_days=3
+sources="$(cd "$(dirname "$0")/.." && pwd)/nix/pkgs/mise-bin/sources.json"
+
+# タグの正規表現は、miseリポジトリにある本体以外のリリースを除くため
+release=$(
+  gh api 'repos/jdx/mise/releases?per_page=50' |
+    jq --argjson days "$min_age_days" '
+      map(select(
+        (.draft or .prerelease | not)
+        and .immutable
+        and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
+        and (now - (.published_at | fromdateiso8601) >= $days * 86400)
+      ))
+      | max_by(.published_at)
+    '
+)
+
+if [ "$release" = null ]; then
+  echo "公開から${min_age_days}日以上経ったリリースが見つかりませんでした" >&2
+  exit 1
+fi
+
+current=$(jq -r .version "$sources")
+latest=$(jq -r '.tag_name | ltrimstr("v")' <<<"$release")
+published_at=$(jq -r .published_at <<<"$release")
+
+if [ "$current" = "$latest" ]; then
+  echo "mise ${current} は更新不要です（公開から${min_age_days}日以上経った中で最新）"
+  exit 0
+fi
+
+# 各プラットフォームのsha256は、GitHubがリリースのファイルごとに出しているdigestから取る
+updated=$(
+  jq --argjson release "$release" '
+    ($release.tag_name) as $tag
+    | .version = ($tag | ltrimstr("v"))
+    | .platforms |= map_values(
+        "mise-\($tag)-\(.target).tar.xz" as $name
+        | .sha256 = (
+            first($release.assets[] | select(.name == $name) | .digest // empty | ltrimstr("sha256:"))
+            // error("\($name) のsha256が見つかりません")
+          )
+      )
+  ' "$sources"
+)
+printf '%s\n' "$updated" >"$sources"
+
+echo "mise ${current} -> ${latest}（公開: ${published_at}）"

@@ -1,0 +1,13 @@
+{
+  "version": "2026.12.19",
+  "platforms": {
+    "aarch64-darwin": {
+      "target": "macos-arm64",
+      "sha256": "76990fe7c91b152b127230de11586220c3eca9b7f3c5fb3e73ac2eb5933dc77c"
+    },
+    "x86_64-linux": {
+      "target": "linux-x64-musl",
+      "sha256": "befa8a8a530b7eadbc798d0ab1a32b3af9819c14947b637978718af196137304"
+    }
+  }
+}
