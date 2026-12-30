@@ -1,0 +1,47 @@
+{
+  "rulebook_version": 2,
+  "name": "git-rules",
+  "version": "1.0.0",
+  "description": "標準のルールでは通る、履歴を書き換えるgit操作を止める",
+  "allowed_commands": ["git"],
+  "options_with_values": {
+    "git": ["-c", "-C", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"]
+  },
+  "rules": [
+    {
+      "name": "block-git-rebase",
+      "command": "git",
+      "match": { "command_path": ["rebase"] },
+      "reason": "rebaseは履歴を書き換えるので禁止。必要ならユーザーに実行を頼む。",
+      "intent": "manual_only"
+    },
+    {
+      "name": "block-git-pull-rebase",
+      "command": "git",
+      "match": {
+        "command_path": ["pull"],
+        "any_args": ["--rebase", "-r", "--rebase=true", "--rebase=merges", "--rebase=interactive"]
+      },
+      "reason": "pull --rebaseは履歴を書き換えるので禁止。git pull --ff-onlyを使う。",
+      "intent": "use_alternative"
+    },
+    {
+      "name": "block-git-push-force-with-lease",
+      "command": "git",
+      "match": { "command_path": ["push"], "any_args": ["--force-with-lease"] },
+      "reason": "force pushは--force-with-leaseでも禁止。必要ならユーザーに実行を頼む。",
+      "intent": "manual_only"
+    }
+  ],
+  "tests": [
+    { "command": "git rebase main", "expect": "blocked", "rule": "block-git-rebase" },
+    { "command": "git -C sub rebase main", "expect": "blocked", "rule": "block-git-rebase" },
+    { "command": "bash -c 'git rebase main'", "expect": "blocked", "rule": "block-git-rebase" },
+    { "command": "git pull --rebase", "expect": "blocked", "rule": "block-git-pull-rebase" },
+    { "command": "git push --force-with-lease origin main", "expect": "blocked", "rule": "block-git-push-force-with-lease" },
+    { "command": "git log --grep=rebase", "expect": "allowed" },
+    { "command": "git commit -m rebase", "expect": "allowed" },
+    { "command": "git pull --ff-only", "expect": "allowed" },
+    { "command": "git push origin main", "expect": "allowed" }
+  ]
+}

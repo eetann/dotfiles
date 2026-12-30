@@ -1,3 +1,5 @@
 lazy-lock.json
 tmux-open-uri.local.sh
 zsh/.cache/
+# cc-safety-netが設定の置き場所に作るキャッシュ
+.config/cc-safety-net/compile-cache/

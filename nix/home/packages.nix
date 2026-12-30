@@ -69,6 +69,9 @@
       # natural-japaneseスキルがPATH上の textlint-ai-ja を呼ぶ（nix/skills/default.nix）
       (callPackage ../pkgs/textlint-ai-ja { })
 
+      # AIエージェントの破壊的なコマンドを止めるフック（nix/pkgs/cc-safety-net）
+      (callPackage ../pkgs/cc-safety-net { })
+
       # mise公式バイナリ（nix/pkgs/mise-bin）。更新は `update-mise` で行う
       (callPackage ../pkgs/mise-bin { })
 

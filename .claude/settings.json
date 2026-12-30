@@ -78,6 +78,16 @@
         "hooks": [
           {
             "type": "command",
+            "command": "cc-safety-net hook --coding-cli",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
             "command": "niwa _hook claude-code >/dev/null 2>&1 || true",
             "timeout": 5
           }

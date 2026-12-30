@@ -32,6 +32,15 @@
             "command": "niwa _hook codex-cli >/dev/null 2>&1 || true"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "cc-safety-net hook --codex"
+          }
+        ]
       }
     ],
     "PermissionRequest": [

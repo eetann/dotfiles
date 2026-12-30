@@ -90,6 +90,7 @@ in
   # このディレクトリへ書き込むため、ファイル単位のリンクでは置き場所が無い
   xdg.configFile = mkConfigFiles [
     "alacritty"
+    "cc-safety-net"
     "ccstatusline"
     "efm-langserver"
     "git"
