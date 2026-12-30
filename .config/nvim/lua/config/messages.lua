@@ -46,9 +46,12 @@ messages.msg_show = function(
   trigger
 )
   -- 特定のメッセージをフィルタリング
-  -- Neovimの内部実装変更でkindは"progress"になり、
-  -- 書き込みメッセージの識別はidの"bufwrite"で行うようになった
-  if id == "bufwrite" then
+  -- 遅い書き込みはkindが"progress"で届くため、kindだけでは取りこぼす。
+  -- idは`nvim.bufwrite "<ファイル名>"`の形なので前方一致で判定する
+  if
+    kind == "bufwrite"
+    or (type(id) == "string" and vim.startswith(id, "nvim.bufwrite"))
+  then
     return -- 'written'メッセージを非表示
   end
 
