@@ -9,13 +9,6 @@
   },
   "rules": [
     {
-      "name": "block-git-push",
-      "command": "git",
-      "match": { "command_path": ["push"] },
-      "reason": "git pushはユーザーが自分で行う。コミットまでで止めて、pushが必要なことを伝える。",
-      "intent": "manual_only"
-    },
-    {
       "name": "block-git-reset",
       "command": "git",
       "match": { "command_path": ["reset"] },
@@ -24,11 +17,8 @@
     }
   ],
   "tests": [
-    { "command": "git push origin main", "expect": "blocked", "rule": "block-git-push" },
-    { "command": "git -C sub push", "expect": "blocked", "rule": "block-git-push" },
-    { "command": "git push --force-with-lease=main", "expect": "blocked", "rule": "block-git-push" },
     { "command": "git reset HEAD file.txt", "expect": "blocked", "rule": "block-git-reset" },
     { "command": "git restore --staged file.txt", "expect": "allowed" },
-    { "command": "git stash push", "expect": "allowed" }
+    { "command": "git push origin main", "expect": "allowed" }
   ]
 }
