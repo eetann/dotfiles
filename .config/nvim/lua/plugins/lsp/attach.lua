@@ -1,3 +1,7 @@
+local function open_float(_, bufnr)
+  vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+end
+
 local function attach_callback(ev)
   local bufopts = { noremap = true, silent = true, buffer = ev.buf }
   vim.bo[ev.buf].omnifunc = "v:lua.vim.lsp.omnifunc"
@@ -47,18 +51,12 @@ local function attach_callback(ev)
     "<cmd>lua vim.diagnostic.open_float()<CR>",
     bufopts
   )
-  vim.keymap.set(
-    "n",
-    "[d",
-    "<cmd>lua vim.diagnostic.jump({count=-1, float=true})<CR>",
-    bufopts
-  )
-  vim.keymap.set(
-    "n",
-    "]d",
-    "<cmd>lua vim.diagnostic.jump({count=-1, float=true})<CR>",
-    bufopts
-  )
+  vim.keymap.set("n", "[d", function()
+    vim.diagnostic.jump({ count = -1, on_jump = open_float })
+  end, bufopts)
+  vim.keymap.set("n", "]d", function()
+    vim.diagnostic.jump({ count = 1, on_jump = open_float })
+  end, bufopts)
 end
 
 vim.api.nvim_create_autocmd("LspAttach", {
