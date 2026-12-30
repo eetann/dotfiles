@@ -112,12 +112,12 @@ if [ "$(uname)" = "Darwin" ]; then
     find "$derived_data" -mindepth 1 -maxdepth 1 -mtime +14 -print -exec rm -rf {} +
   fi
 
-  # 90日以上前のXcodeのアーカイブ（日付ごとのディレクトリに入っている）。
-  # クラッシュログの解析に使うdSYMは、App Store Connectへのアップロード時に一緒に送られる
+  # 3日以上前のXcodeのアーカイブ（日付ごとのディレクトリに入っている）。
+  # クラッシュログの解析に使うdSYMも一緒に消えるが、App Store Connectにアップロードしたものは向こうに残る
   archives="$HOME/Library/Developer/Xcode/Archives"
   if [ -d "$archives" ]; then
-    log "remove Xcode Archives older than 90 days"
-    find "$archives" -mindepth 1 -maxdepth 1 -type d -mtime +90 -print -exec rm -rf {} +
+    log "remove Xcode Archives older than 3 days"
+    find "$archives" -mindepth 1 -maxdepth 1 -type d -mtime +3 -print -exec rm -rf {} +
   fi
 
   # 実機をつないだときにXcodeが作るシンボル（1つ数GB）。
