@@ -2,8 +2,8 @@
 return {
   name = "show lsp log",
   builder = function()
-    vim.lsp.set_log_level("INFO")
-    local logfile = vim.lsp.get_log_path()
+    vim.lsp.log.set_level("INFO")
+    local logfile = vim.lsp.log.get_filename()
     ---@type overseer.TaskDefinition
     return {
       cmd = { "lnav" },
