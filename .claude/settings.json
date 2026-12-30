@@ -6,6 +6,9 @@
     "CLAUDE_CODE_PLUGIN_DIRS": "~/.config/claude-mods/niwaterm-prompt-jump:~/ghq/github.com/eetann/editprompt/claude-plugin"
   },
   "includeCoAuthoredBy": false,
+  "attribution": {
+    "sessionUrl": false
+  },
   "permissions": {
     "allow": [
       "mcp__pencil",
