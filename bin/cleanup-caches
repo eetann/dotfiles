@@ -53,10 +53,12 @@ if command -v npm >/dev/null 2>&1; then
   npm cache clean --force
 fi
 
-# どの設定ファイル（mise.toml, .tool-versions）からも使われていないバージョン
+# どの設定ファイル（mise.toml, .tool-versions）からも使われていないバージョン。
+# mise exec でだけ使っているものも消えるが、次に実行したときに自動で入り直す。
+# 定期実行では確認に答えられずエラーになるので --yes を付ける
 if command -v mise >/dev/null 2>&1; then
-  log "mise prune"
-  mise prune
+  log "mise prune --yes"
+  mise prune --yes
 fi
 
 # 丸ごと消してよいキャッシュ
