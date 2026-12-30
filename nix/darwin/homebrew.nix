@@ -35,6 +35,10 @@
       # アプリ自身が自動更新するため、Nix(home.packages)ではなくHomebrew caskで入れる。
       # CLIのみの`services.tailscale`（nix-darwin）とは併用しないこと
       "tailscale-app"
+
+      # Claude Desktop: アプリ自身が自動更新するため、Nix(home.packages)ではなくHomebrew caskで入れる。
+      # クラウドのClaude CodeセッションからこのMacを使うときの中継にもなる
+      "claude"
     ];
   };
 }
