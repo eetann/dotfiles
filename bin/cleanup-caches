@@ -64,6 +64,7 @@ fi
 # 丸ごと消してよいキャッシュ
 # ~/Library/Caches/Yarn と ~/.cache/yarn はYarn Classic(1.x)のキャッシュ
 # ~/.npm/_npx はnpxで実行したパッケージで、npm cache cleanでは消えない
+# ~/Library/Caches/pnpm はパッケージのメタデータで、store pruneでは消えない。storeの本体は別の場所にある
 # ~/Library/Caches/*-updater はElectronアプリ（electron-updater）がダウンロードした更新ファイル
 for dir in \
   "$HOME/.bun/install/cache" \
@@ -73,6 +74,7 @@ for dir in \
   "$HOME/.npm/_npx" \
   "$HOME/Library/Caches/Yarn" \
   "$HOME/Library/Caches/CocoaPods" \
+  "$HOME/Library/Caches/pnpm" \
   "$HOME"/Library/Caches/*-updater \
   "$HOME/Library/Developer/CoreSimulator/Caches"; do
   if [ -d "$dir" ]; then
@@ -80,6 +82,24 @@ for dir in \
     rm -rf "$dir"
   fi
 done
+
+# 14日以上ビルドしていないRustの成果物（target）。必要になれば次のビルドで作り直される。
+# targetという名前だけではRustのものとは限らないので、Cargoが作る .rustc_info.json があり、
+# gitignoreもされているものだけを消す
+projects_root="$HOME/ghq"
+if [ -d "$projects_root" ]; then
+  log "remove Rust target directories older than 14 days"
+  find "$projects_root" \( -name node_modules -o -name .git \) -prune -o -type d -name target -prune -print |
+    while IFS= read -r dir; do
+      if [ ! -f "$dir/.rustc_info.json" ] || ! git -C "$(dirname "$dir")" check-ignore -q "$dir"; then
+        continue
+      fi
+      if [ -z "$(find "$dir" -mtime -14 -print -quit)" ]; then
+        echo "$dir"
+        rm -rf "$dir"
+      fi
+    done
+fi
 
 # Neovimのログ（lsp.logはローテーションされず溜まり続ける）
 # ~/.local/state/nvim にはshada（コマンド履歴やマーク）なども入っているので、ディレクトリごとは消さない。
