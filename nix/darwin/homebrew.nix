@@ -11,6 +11,11 @@
 
     taps = [
       "cameroncooke/axe"
+      {
+        # リポジトリ名が`homebrew-`始まりではないため、URLの明示が必要
+        name = "meltype/meltype";
+        clone_target = "https://github.com/meltype/Meltype.git";
+      }
     ];
 
     brews = [
@@ -39,6 +44,11 @@
       # Claude Desktop: アプリ自身が自動更新するため、Nix(home.packages)ではなくHomebrew caskで入れる。
       # クラウドのClaude CodeセッションからこのMacを使うときの中継にもなる
       "claude"
+
+      # Meltype: 日本語IME。nixpkgs未収録で本家のflakeもLinux専用。macOSでは
+      # ~/Library/Input Methodsへの配置と入力ソースの登録が必要なため、公式tapのcaskで入れる。
+      # 短い名前だとtapが信頼されずスキップされるので、フルネームで書く
+      "meltype/meltype/meltype"
     ];
   };
 }
