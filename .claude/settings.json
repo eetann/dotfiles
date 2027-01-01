@@ -5,10 +5,10 @@
     "CLAUDE_CODE_ENABLE_FUNCTION_HOOKS": "1",
     "CLAUDE_CODE_PLUGIN_DIRS": "~/.config/claude-mods/niwaterm-prompt-jump:~/ghq/github.com/eetann/editprompt/claude-plugin"
   },
-  "includeCoAuthoredBy": false,
   "attribution": {
     "sessionUrl": false
   },
+  "includeCoAuthoredBy": false,
   "permissions": {
     "allow": [
       "mcp__pencil",
@@ -235,5 +235,7 @@
   "theme": "dark",
   "preferredNotifChannel": "terminal_bell",
   "autoCompactEnabled": true,
-  "copyOnSelect": false
+  "copyOnSelect": false,
+  "agentPushNotifEnabled": true,
+  "inputNeededNotifEnabled": true
 }
