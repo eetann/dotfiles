@@ -7,6 +7,11 @@ return {
     scrollbar = {
       visibility = "active",
       hide_if_all_visible = true,
+      overlap = {
+        -- デフォルトのtrueはwrapcolumnオプションがないNeovimだとwrap時に効かず、
+        -- 折り返した行の右端の文字がスクロールバーに隠れる
+        reserve = "virtual_text",
+      },
     },
     providers = {
       -- 大文字入りの単語を*や#で検索してハイライトが残っていると、放置中も
