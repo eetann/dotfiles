@@ -228,7 +228,7 @@
   "pluginConfigs": {
     "editprompt@inline": {
       "options": {
-        "command": "mise -C ~/ghq/github.com/eetann/editprompt exec -- node dist/index.js"
+        "command": "mise -C ~/ghq/github.com/eetann/editprompt exec -- node apps/cli/dist/index.js"
       }
     }
   },
