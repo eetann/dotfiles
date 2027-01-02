@@ -48,7 +48,7 @@ export const layouts: LayoutsConfig = {
               name: "editprompt",
               vars: { role: "editprompt" },
               command:
-                'node "$HOME/ghq/github.com/eetann/editprompt/dist/index.js" open --editor nvim --always-copy --target-pane {{tab:claude}}',
+                'node "$HOME/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js" open --editor nvim --always-copy --target-pane {{tab:claude}}',
               focus: true,
               closeOnExit: true,
             },
@@ -111,7 +111,7 @@ export const layouts: LayoutsConfig = {
               name: "editprompt",
               vars: { role: "editprompt" },
               command:
-                'node "$HOME/ghq/github.com/eetann/editprompt/dist/index.js" open --editor nvim --always-copy --target-pane {{tab:claude}}',
+                'node "$HOME/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js" open --editor nvim --always-copy --target-pane {{tab:claude}}',
               focus: true,
               closeOnExit: true,
             },
@@ -167,7 +167,7 @@ export const layouts: LayoutsConfig = {
               name: "editprompt",
               vars: { role: "editprompt" },
               command:
-                'node "$HOME/ghq/github.com/eetann/editprompt/dist/index.js" open --editor nvim --always-copy --target-pane {{tab:claude}}',
+                'node "$HOME/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js" open --editor nvim --always-copy --target-pane {{tab:claude}}',
               focus: true,
               closeOnExit: true,
             },

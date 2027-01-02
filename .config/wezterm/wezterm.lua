@@ -11,7 +11,7 @@ wezterm.on("editprompt-dump", function(window, pane)
   local target_pane_id = tostring(pane:pane_id())
   local editprompt_cmd = "node "
     .. os.getenv("HOME")
-    .. "/ghq/github.com/eetann/editprompt/dist/index.js"
+    .. "/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js"
   -- local editprompt_cmd = "editprompt"
 
   wezterm.run_child_process({
@@ -57,7 +57,7 @@ local key_table = {
       local target_pane_id = tostring(pane:pane_id())
       local editprompt_cmd = "node "
         .. os.getenv("HOME")
-        .. "/ghq/github.com/eetann/editprompt/dist/index.js"
+        .. "/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js"
       -- local editprompt_cmd = "editprompt"
 
       -- resumeを試す

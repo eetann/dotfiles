@@ -46,7 +46,7 @@ return {
   },
   cmd = "Editprompt",
   opts = {
-    cmd = { vim.fn.expand("~/ghq/github.com/eetann/editprompt/dist/index.js") },
+    cmd = { vim.fn.expand("~/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js") },
     picker = "snacks",
   },
 }

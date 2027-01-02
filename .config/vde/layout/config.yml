@@ -28,7 +28,7 @@ presets:
             - name: "editprompt"
               command: >-
                 tmux set-option -p -t {{this_pane}} @role editprompt;
-                node ~/ghq/github.com/eetann/editprompt/dist/index.js open --editor nvim --target-pane {{pane_id:claude}} --always-copy
+                node ~/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js open --editor nvim --target-pane {{pane_id:claude}} --always-copy
               ephemeral: true
               focus: true
   work-dev:
@@ -58,7 +58,7 @@ presets:
             - name: "editprompt"
               command: >-
                 tmux set-option -p -t {{this_pane}} @role editprompt;
-                node ~/ghq/github.com/eetann/editprompt/dist/index.js open --editor nvim --target-pane {{pane_id:claude}} --always-copy
+                node ~/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js open --editor nvim --target-pane {{pane_id:claude}} --always-copy
               ephemeral: true
               focus: true
   empty:

@@ -3,8 +3,8 @@ import type { KeybindingsFn } from "@niwaterm/config";
 const home = process.env.HOME ?? process.env.USERPROFILE ?? "";
 const EDITPROMPT_ENTRY =
   process.platform === "win32"
-    ? "/home/eetann/ghq/github.com/eetann/editprompt/dist/index.js"
-    : `${home}/ghq/github.com/eetann/editprompt/dist/index.js`;
+    ? "/home/eetann/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js"
+    : `${home}/ghq/github.com/eetann/editprompt/apps/cli/dist/index.js`;
 // const EDITPROMPT_LOG_FILE = "/tmp/editprompt.log";
 
 export const keybindings: KeybindingsFn = (niwa) => {
